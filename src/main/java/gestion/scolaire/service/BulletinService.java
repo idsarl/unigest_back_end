@@ -21,42 +21,32 @@ public class BulletinService {
     private final LigneBulletinRepository ligneBulletinRepository;
     private final ClasseMatiereRepository classeMatiereRepository;
     private final EtudiantRepository etudiantRepository;
+    private final InscriptionRepository inscriptionRepository;
     private final AnneeScolaireService anneeScolaireService;
+    private final ParametreEcoleService parametreEcoleService;
+
+    /** DTO pour la génération en masse */
+    public record NoteConduiteDto(Long etudiantId, Double noteConduite) {}
+
+    private static final Set<TypeNote> TYPES_NOTE_CLASSE = Set.of(
+            TypeNote.DEVOIR, TypeNote.INTERROGATION, TypeNote.PARTICIPATION, TypeNote.TP);
+
+    private static final Set<TypeNote> TYPES_NOTE_COMPO = Set.of(
+            TypeNote.COMPOSITION, TypeNote.EXAMEN);
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Génération
+    // API publique — génération individuelle
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * Générer le bulletin d'un étudiant pour une période donnée.
-     *
-     * Algorithme :
-     *  1. Récupérer les notes de l'étudiant pour la période
-     *  2. Grouper par matière → calculer la moyenne simple par matière
-     *  3. Appliquer le coefficient (ClasseMatiere) → moyenne pondérée générale
-     *  4. Créer les LigneBulletin (une par matière)
-     *  5. Calculer l'appréciation
-     *  6. Recalculer les rangs de toute la classe
-     */
-    public Bulletin genererBulletin(
-            Long etudiantId,
-            Integer periode,
-            TypePeriode typePeriode) {
+    public Bulletin genererBulletin(Long etudiantId, Integer periode,
+                                    TypePeriode typePeriode, Double noteConduite) {
 
         Etudiant etudiant = etudiantRepository.findById(etudiantId)
                 .orElseThrow(() -> new RuntimeException("Étudiant introuvable"));
 
         AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        Classe classe = getClasseActive(etudiant, anneeActive);
 
-        Inscription inscriptionActive = etudiant.getInscription()
-                .stream()
-                .filter(i -> i.getAnneeScolaire().getId().equals(anneeActive.getId()))
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Aucune inscription active trouvée"));
-
-        Classe classe = inscriptionActive.getClasse();
-
-        // Empêcher les doublons
         bulletinRepository
                 .findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
                         etudiantId, anneeActive.getId(), periode, typePeriode)
@@ -64,110 +54,161 @@ public class BulletinService {
                     throw new RuntimeException("Le bulletin existe déjà pour cette période");
                 });
 
-        // Calcul des lignes + moyenne générale
-        ResultatCalcul resultat = calculerMoyennesEtLignes(
-                etudiantId, classe.getId(), anneeActive.getId(), periode, typePeriode);
+        Bulletin saved = creerNouveauBulletin(etudiant, classe, anneeActive, periode, typePeriode, noteConduite);
+        bulletinRepository.flush();
+        recalculerRangs(classe.getId(), anneeActive.getId(), periode, typePeriode);
+        return bulletinRepository.findById(saved.getId()).orElse(saved);
+    }
 
-        // Créer le bulletin
+    public Bulletin regenererBulletin(Long etudiantId, Integer periode,
+                                      TypePeriode typePeriode, Double noteConduite) {
+
+        Bulletin bulletin = getBulletinEtudiantPeriode(etudiantId, periode, typePeriode);
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+
+        Bulletin saved = mettreAJourBulletin(bulletin, anneeActive, periode, typePeriode, noteConduite);
+        bulletinRepository.flush();
+        recalculerRangs(bulletin.getClasse().getId(), anneeActive.getId(), periode, typePeriode);
+        return bulletinRepository.findById(saved.getId()).orElse(saved);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // API publique — génération en masse pour une classe (upsert)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public List<Bulletin> genererTousPourClasse(
+            Long classeId, Integer periode, TypePeriode typePeriode,
+            List<NoteConduiteDto> conduites) {
+
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        List<Inscription> inscriptions = inscriptionRepository.findEtudiantsActifsByClasse(classeId);
+
+        if (inscriptions.isEmpty())
+            throw new RuntimeException("Aucun étudiant actif dans cette classe");
+
+        Map<Long, Double> conduiteMap = conduites.stream()
+                .filter(c -> c.noteConduite() != null)
+                .collect(Collectors.toMap(NoteConduiteDto::etudiantId,
+                                          NoteConduiteDto::noteConduite,
+                                          (a, b) -> a));
+
+        List<Bulletin> resultat = new ArrayList<>();
+        for (Inscription inscription : inscriptions) {
+            Etudiant etudiant = inscription.getEtudiant();
+            Double noteConduite = conduiteMap.get(etudiant.getId());
+            Classe classe = inscription.getClasse();
+
+            Optional<Bulletin> existing = bulletinRepository
+                    .findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
+                            etudiant.getId(), anneeActive.getId(), periode, typePeriode);
+
+            Bulletin b = existing.isPresent()
+                    ? mettreAJourBulletin(existing.get(), anneeActive, periode, typePeriode, noteConduite)
+                    : creerNouveauBulletin(etudiant, classe, anneeActive, periode, typePeriode, noteConduite);
+            resultat.add(b);
+        }
+
+        bulletinRepository.flush();
+        recalculerRangs(classeId, anneeActive.getId(), periode, typePeriode);
+
+        return resultat.stream()
+                .map(b -> bulletinRepository.findById(b.getId()).orElse(b))
+                .collect(Collectors.toList());
+    }
+
+    /** Recalcule les rangs d'une classe (endpoint externe de correction). */
+    public void recalculerRangsClasse(Long classeId, Integer periode, TypePeriode typePeriode) {
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        recalculerRangs(classeId, anneeActive.getId(), periode, typePeriode);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Méthodes internes
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private Bulletin creerNouveauBulletin(Etudiant etudiant, Classe classe,
+                                          AnneeScolaire anneeActive, Integer periode,
+                                          TypePeriode typePeriode, Double noteConduite) {
+
+        ResultatCalcul resultat = calculerMoyennesEtLignes(
+                etudiant.getId(), classe.getId(), anneeActive.getId(), periode, typePeriode);
+
+        double moyenneFinale = calculerMoyenneAvecConduite(resultat, noteConduite);
+
         Bulletin bulletin = new Bulletin();
         bulletin.setEtudiant(etudiant);
         bulletin.setClasse(classe);
         bulletin.setAnneeScolaire(anneeActive);
         bulletin.setPeriode(periode);
         bulletin.setTypePeriode(typePeriode);
-        bulletin.setMoyenneGenerale(arrondir2(resultat.moyenneGenerale));
-        bulletin.setAppreciation(calculerAppreciation(resultat.moyenneGenerale));
+        bulletin.setNoteConduite(noteConduite);
+        bulletin.setMoyenneGenerale(arrondir2(moyenneFinale));
+        bulletin.setAppreciation(parametreEcoleService.calculerAppreciation(moyenneFinale));
         bulletin.setDateGeneration(LocalDate.now());
 
         Bulletin saved = bulletinRepository.save(bulletin);
-
-        // Sauvegarder les lignes par matière
-        for (LigneBulletin ligne : resultat.lignes) {
-            ligne.setBulletin(saved);
-        }
+        for (LigneBulletin ligne : resultat.lignes) ligne.setBulletin(saved);
         ligneBulletinRepository.saveAll(resultat.lignes);
         saved.setLignes(resultat.lignes);
-
-        // Recalculer les rangs de toute la classe pour cette période
-        recalculerRangs(classe.getId(), anneeActive.getId(), periode, typePeriode);
-
         return saved;
     }
 
-    /**
-     * Régénérer un bulletin existant (notes modifiées ou ajoutées après coup).
-     */
-    public Bulletin regenererBulletin(
-            Long etudiantId,
-            Integer periode,
-            TypePeriode typePeriode) {
-
-        Bulletin bulletin = getBulletinEtudiantPeriode(etudiantId, periode, typePeriode);
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+    private Bulletin mettreAJourBulletin(Bulletin bulletin, AnneeScolaire anneeActive,
+                                         Integer periode, TypePeriode typePeriode,
+                                         Double noteConduite) {
 
         ResultatCalcul resultat = calculerMoyennesEtLignes(
-                etudiantId,
-                bulletin.getClasse().getId(),
-                anneeActive.getId(),
-                periode,
-                typePeriode);
+                bulletin.getEtudiant().getId(), bulletin.getClasse().getId(),
+                anneeActive.getId(), periode, typePeriode);
 
-        // Supprimer les anciennes lignes
-        List<LigneBulletin> anciennesLignes = ligneBulletinRepository.findByBulletin(bulletin);
-        ligneBulletinRepository.deleteAll(anciennesLignes);
+        double moyenneFinale = calculerMoyenneAvecConduite(resultat, noteConduite);
 
-        // Mettre à jour le bulletin
-        bulletin.setMoyenneGenerale(arrondir2(resultat.moyenneGenerale));
-        bulletin.setAppreciation(calculerAppreciation(resultat.moyenneGenerale));
+        ligneBulletinRepository.deleteAll(ligneBulletinRepository.findByBulletin(bulletin));
+        bulletin.setNoteConduite(noteConduite);
+        bulletin.setMoyenneGenerale(arrondir2(moyenneFinale));
+        bulletin.setAppreciation(parametreEcoleService.calculerAppreciation(moyenneFinale));
         bulletin.setDateGeneration(LocalDate.now());
-        Bulletin saved = bulletinRepository.save(bulletin);
 
-        // Sauvegarder les nouvelles lignes
-        for (LigneBulletin ligne : resultat.lignes) {
-            ligne.setBulletin(saved);
-        }
+        Bulletin saved = bulletinRepository.save(bulletin);
+        for (LigneBulletin ligne : resultat.lignes) ligne.setBulletin(saved);
         ligneBulletinRepository.saveAll(resultat.lignes);
         saved.setLignes(resultat.lignes);
-
-        // Recalculer les rangs
-        recalculerRangs(
-                bulletin.getClasse().getId(),
-                anneeActive.getId(),
-                periode,
-                typePeriode);
-
         return saved;
+    }
+
+    private double calculerMoyenneAvecConduite(ResultatCalcul resultat, Double noteConduite) {
+        if (noteConduite == null || resultat.totalCoeff == 0) return resultat.moyenneGenerale;
+        double coeffConduite = parametreEcoleService.getParametres().getCoefficientConduite();
+        return arrondir2(
+            (resultat.moyenneGenerale * resultat.totalCoeff + noteConduite * coeffConduite)
+            / (resultat.totalCoeff + coeffConduite)
+        );
+    }
+
+    private Classe getClasseActive(Etudiant etudiant, AnneeScolaire anneeActive) {
+        return etudiant.getInscription().stream()
+                .filter(i -> i.getAnneeScolaire().getId().equals(anneeActive.getId()))
+                .findFirst()
+                .map(Inscription::getClasse)
+                .orElseThrow(() -> new RuntimeException("Aucune inscription active pour cet étudiant"));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Calcul central
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * Calcule la moyenne générale et construit les LigneBulletin.
-     *
-     * Formule :
-     *   moyenneMatiere  = SUM(valeurs) / nb_notes_de_cette_matiere
-     *   moyenneGenerale = SUM(moyenneMatiere × coeff) / SUM(coeff)
-     *
-     * Seules les matières ayant au moins une note sont incluses.
-     */
     private ResultatCalcul calculerMoyennesEtLignes(
-            Long etudiantId,
-            Long classeId,
-            Long anneeId,
-            Integer periode,
-            TypePeriode typePeriode) {
+            Long etudiantId, Long classeId, Long anneeId,
+            Integer periode, TypePeriode typePeriode) {
 
-        // Notes de l'étudiant pour la période
         List<Note> notes = noteService.getNotesEtudiantPeriode(etudiantId, periode, typePeriode);
-
-        // Regrouper par matière : matiereId → liste de notes
         Map<Long, List<Note>> parMatiere = notes.stream()
                 .collect(Collectors.groupingBy(n -> n.getMatiere().getId()));
 
-        // Coefficients définis pour la classe
         List<ClasseMatiere> classeMatieres = classeMatiereRepository.findByClasseId(classeId);
+        ParametreEcole parametre = parametreEcoleService.getParametres();
+        double quotaClasse = parametre.getQuotaClasse() / 100.0;
+        double quotaCompo  = parametre.getQuotaComposition() / 100.0;
 
         List<LigneBulletin> lignes = new ArrayList<>();
         double totalPondere = 0;
@@ -176,17 +217,26 @@ public class BulletinService {
         for (ClasseMatiere cm : classeMatieres) {
             Long matiereId = cm.getMatiere().getId();
             List<Note> notesMatiere = parMatiere.getOrDefault(matiereId, Collections.emptyList());
+            if (notesMatiere.isEmpty()) continue;
 
-            if (notesMatiere.isEmpty()) {
-                // Pas de notes saisies pour cette matière → on l'ignore
-                continue;
+            List<Note> notesClasse = notesMatiere.stream()
+                    .filter(n -> TYPES_NOTE_CLASSE.contains(n.getType())).collect(Collectors.toList());
+            List<Note> notesCompo = notesMatiere.stream()
+                    .filter(n -> TYPES_NOTE_COMPO.contains(n.getType())).collect(Collectors.toList());
+
+            double noteClasse = notesClasse.isEmpty() ? 0
+                    : notesClasse.stream().mapToDouble(Note::getValeur).average().orElse(0);
+            double noteCompo = notesCompo.isEmpty() ? 0
+                    : notesCompo.stream().mapToDouble(Note::getValeur).average().orElse(0);
+
+            double moyenneMatiere;
+            if (!notesClasse.isEmpty() && !notesCompo.isEmpty()) {
+                moyenneMatiere = (noteClasse * quotaClasse) + (noteCompo * quotaCompo);
+            } else if (!notesClasse.isEmpty()) {
+                moyenneMatiere = noteClasse;
+            } else {
+                moyenneMatiere = noteCompo;
             }
-
-            // Moyenne simple des notes de cette matière
-            double moyenneMatiere = notesMatiere.stream()
-                    .mapToDouble(Note::getValeur)
-                    .average()
-                    .orElse(0);
 
             double coeff = cm.getCoefficient();
             totalPondere += moyenneMatiere * coeff;
@@ -194,63 +244,31 @@ public class BulletinService {
 
             LigneBulletin ligne = new LigneBulletin();
             ligne.setMatiere(cm.getMatiere());
+            ligne.setNoteClasse(arrondir2(noteClasse));
+            ligne.setNoteComposition(arrondir2(noteCompo));
+            ligne.setQuotaClasse(parametre.getQuotaClasse());
+            ligne.setQuotaComposition(parametre.getQuotaComposition());
             ligne.setMoyenneMatiere(arrondir2(moyenneMatiere));
             ligne.setCoefficient(coeff);
-            ligne.setAppreciation(calculerAppreciation(moyenneMatiere));
+            ligne.setAppreciation(parametreEcoleService.calculerAppreciation(moyenneMatiere));
             lignes.add(ligne);
         }
 
         double moyenneGenerale = (totalCoeff > 0) ? (totalPondere / totalCoeff) : 0;
-
-        return new ResultatCalcul(moyenneGenerale, lignes);
+        return new ResultatCalcul(moyenneGenerale, totalCoeff, lignes);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Rang
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * Recalcule et met à jour le rang de chaque étudiant dans la classe
-     * pour la période donnée. Tri par moyenne décroissante.
-     */
-    private void recalculerRangs(
-            Long classeId,
-            Long anneeId,
-            Integer periode,
-            TypePeriode typePeriode) {
-
+    private void recalculerRangs(Long classeId, Long anneeId, Integer periode, TypePeriode typePeriode) {
         List<Bulletin> bulletins = bulletinRepository
                 .findByClasseIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
                         classeId, anneeId, periode, typePeriode);
-
-        bulletins.sort(
-                Comparator.comparingDouble(Bulletin::getMoyenneGenerale).reversed());
-
-        for (int i = 0; i < bulletins.size(); i++) {
-            bulletins.get(i).setRang(i + 1);
-        }
-
+        bulletins.sort(Comparator.comparingDouble(Bulletin::getMoyenneGenerale).reversed());
+        for (int i = 0; i < bulletins.size(); i++) bulletins.get(i).setRang(i + 1);
         bulletinRepository.saveAll(bulletins);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Appréciation
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Traduit une moyenne en appréciation textuelle.
-     * Barème standard : 0–9.99 Insuffisant | 10–11.99 Passable |
-     *                   12–13.99 Assez bien | 14–15.99 Bien |
-     *                   16–17.99 Très bien  | 18–20 Excellent
-     */
-    public static String calculerAppreciation(double moyenne) {
-        if (moyenne >= 18) return "Excellent";
-        if (moyenne >= 16) return "Très bien";
-        if (moyenne >= 14) return "Bien";
-        if (moyenne >= 12) return "Assez bien";
-        if (moyenne >= 10) return "Passable";
-        if (moyenne >=  5) return "Insuffisant";
-        return "Très insuffisant";
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -269,9 +287,7 @@ public class BulletinService {
     }
 
     @Transactional(readOnly = true)
-    public Bulletin getBulletinEtudiantPeriode(
-            Long etudiantId, Integer periode, TypePeriode typePeriode) {
-
+    public Bulletin getBulletinEtudiantPeriode(Long etudiantId, Integer periode, TypePeriode typePeriode) {
         AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
         return bulletinRepository
                 .findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
@@ -282,23 +298,31 @@ public class BulletinService {
     @Transactional(readOnly = true)
     public List<Bulletin> getBulletinsClasse(Long classeId) {
         AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
-        return bulletinRepository.findByClasseIdAndAnneeScolaireId(
-                classeId, anneeActive.getId());
+        return bulletinRepository.findByClasseIdAndAnneeScolaireId(classeId, anneeActive.getId());
     }
 
     @Transactional(readOnly = true)
-    public List<Bulletin> getBulletinsClassePeriode(
-            Long classeId, Integer periode, TypePeriode typePeriode) {
-
+    public List<Bulletin> getBulletinsClassePeriode(Long classeId, Integer periode, TypePeriode typePeriode) {
         AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
-        return bulletinRepository
-                .findByClasseIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
-                        classeId, anneeActive.getId(), periode, typePeriode);
+        return bulletinRepository.findByClasseIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
+                classeId, anneeActive.getId(), periode, typePeriode);
     }
 
     public void supprimerBulletin(Long bulletinId) {
         bulletinRepository.delete(getBulletin(bulletinId));
     }
+
+    @Transactional(readOnly = true)
+    public StatistiquesClasse getStatistiquesClasse(
+            Long classeId, Long anneeId, Integer periode, TypePeriode typePeriode) {
+        List<Bulletin> bulletins = bulletinRepository
+                .findByClasseIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(classeId, anneeId, periode, typePeriode);
+        if (bulletins.isEmpty()) return new StatistiquesClasse(0, 0);
+        double moyennePremier = bulletins.stream().mapToDouble(Bulletin::getMoyenneGenerale).max().orElse(0);
+        return new StatistiquesClasse(moyennePremier, bulletins.size());
+    }
+
+    public record StatistiquesClasse(double moyennePremier, int effectif) {}
 
     // ─────────────────────────────────────────────────────────────────────────
     // Utilitaires
@@ -308,13 +332,14 @@ public class BulletinService {
         return Math.round(valeur * 100.0) / 100.0;
     }
 
-    /** DTO interne pour transporter le résultat du calcul. */
     private static class ResultatCalcul {
         final double moyenneGenerale;
+        final double totalCoeff;
         final List<LigneBulletin> lignes;
 
-        ResultatCalcul(double moyenneGenerale, List<LigneBulletin> lignes) {
+        ResultatCalcul(double moyenneGenerale, double totalCoeff, List<LigneBulletin> lignes) {
             this.moyenneGenerale = moyenneGenerale;
+            this.totalCoeff = totalCoeff;
             this.lignes = lignes;
         }
     }

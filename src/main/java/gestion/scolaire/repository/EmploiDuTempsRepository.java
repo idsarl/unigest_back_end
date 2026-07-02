@@ -42,4 +42,8 @@ List<EmploiDuTemps> findAllValidesByDateAndJour(
         @Param("enseignantId") Long enseignantId,
         @Param("date") LocalDate date,
         @Param("jour") gestion.scolaire.dto.JourSemaine jour);
+
+    List<EmploiDuTemps> findByActifTrueAndAnneeScolaireId(Long anneeId);
+
+    List<EmploiDuTemps> findByClasseIdAndAnneeScolaireId(Long classeId, Long anneeId);
 }

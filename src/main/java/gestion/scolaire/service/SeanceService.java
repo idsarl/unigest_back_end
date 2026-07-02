@@ -187,13 +187,17 @@ public class SeanceService {
         return seanceRepository.findByAffectationIdAndDate(affectationId, date);
     }
 
-    // 6️⃣ Récupérer toutes les séances en cours
+    // 6️⃣ Récupérer toutes les séances en cours de l'année active
     public List<Seance> getSeancesEnCours() {
-        return seanceRepository.findByStatut(StatutSeance.EN_COURS);
+        return seanceRepository.findByStatutAndAnneeScolaireId(StatutSeance.EN_COURS, anneeActiveId());
     }
 
     public List<Seance> getSeances() {
-        return seanceRepository.findAll();
+        return seanceRepository.findByAnneeScolaireId(anneeActiveId());
+    }
+
+    private Long anneeActiveId() {
+        return annnAnneeScolaireService.getAnneeActive().getId();
     }
 
     // Récupérer les séances du jour d'un enseignant spécifique

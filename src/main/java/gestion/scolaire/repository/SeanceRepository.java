@@ -15,13 +15,9 @@ import gestion.scolaire.model.StatutSeance;
 @Repository
 public interface SeanceRepository extends JpaRepository<Seance, Long> {
 
-    // Séances par affectation
+    // ── Sans filtre année (conservés pour compatibilité interne) ──────────────
     List<Seance> findByAffectationId(Long affectationId);
-
-    // Séances par date
     List<Seance> findByDate(LocalDate date);
-
-    // Séances par affectation et date
     List<Seance> findByAffectationIdAndDate(Long affectationId, LocalDate date);
 
     // Séances par enseignant et date
@@ -41,4 +37,9 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             @Param("statut") StatutSeance statut,
             @Param("date") LocalDate date,
             @Param("time") LocalTime time);
+
+    // ── Filtrés par année scolaire ────────────────────────────────────────────
+    List<Seance> findByAnneeScolaireId(Long anneeId);
+
+    List<Seance> findByStatutAndAnneeScolaireId(StatutSeance statut, Long anneeId);
 }

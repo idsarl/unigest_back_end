@@ -8,10 +8,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import gestion.scolaire.service.BulletinService.NoteConduiteDto;
+
 import gestion.scolaire.model.Bulletin;
 import gestion.scolaire.model.TypePeriode;
-import gestion.scolaire.service.BulletinService;
 import gestion.scolaire.service.BulletinPdfService;
+import gestion.scolaire.service.BulletinService;
+import gestion.scolaire.service.BulletinWordService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -21,53 +24,29 @@ public class BulletinController {
 
     private final BulletinService bulletinService;
     private final BulletinPdfService bulletinPdfService;
+    private final BulletinWordService bulletinWordService;
 
-    /**
-     * Générer un bulletin
-     */
     @PostMapping
     public ResponseEntity<Bulletin> genererBulletin(
             @RequestParam Long etudiantId,
             @RequestParam Integer periode,
-            @RequestParam TypePeriode typePeriode) {
-
-        Bulletin bulletin = bulletinService.genererBulletin(
-                etudiantId,
-                periode,
-                typePeriode
-        );
+            @RequestParam TypePeriode typePeriode,
+            @RequestParam(required = false) Double noteConduite) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(bulletin);
+                .body(bulletinService.genererBulletin(etudiantId, periode, typePeriode, noteConduite));
     }
 
-    /**
-     * Récupérer un bulletin par ID
-     */
     @GetMapping("/{id}")
-    public ResponseEntity<Bulletin> getBulletin(
-            @PathVariable Long id) {
-
-        return ResponseEntity.ok(
-                bulletinService.getBulletin(id)
-        );
+    public ResponseEntity<Bulletin> getBulletin(@PathVariable Long id) {
+        return ResponseEntity.ok(bulletinService.getBulletin(id));
     }
 
-    /**
-     * Tous les bulletins d’un étudiant
-     */
     @GetMapping("/etudiant/{etudiantId}")
-    public ResponseEntity<List<Bulletin>> getBulletinsEtudiant(
-            @PathVariable Long etudiantId) {
-
-        return ResponseEntity.ok(
-                bulletinService.getBulletinsEtudiant(etudiantId)
-        );
+    public ResponseEntity<List<Bulletin>> getBulletinsEtudiant(@PathVariable Long etudiantId) {
+        return ResponseEntity.ok(bulletinService.getBulletinsEtudiant(etudiantId));
     }
 
-    /**
-     * Bulletin d’un étudiant pour une période donnée
-     */
     @GetMapping("/etudiant/{etudiantId}/periode")
     public ResponseEntity<Bulletin> getBulletinPeriode(
             @PathVariable Long etudiantId,
@@ -75,29 +54,14 @@ public class BulletinController {
             @RequestParam TypePeriode typePeriode) {
 
         return ResponseEntity.ok(
-                bulletinService.getBulletinEtudiantPeriode(
-                        etudiantId,
-                        periode,
-                        typePeriode
-                )
-        );
+                bulletinService.getBulletinEtudiantPeriode(etudiantId, periode, typePeriode));
     }
 
-    /**
-     * Bulletins d’une classe (année active)
-     */
     @GetMapping("/classe/{classeId}")
-    public ResponseEntity<List<Bulletin>> getBulletinsClasse(
-            @PathVariable Long classeId) {
-
-        return ResponseEntity.ok(
-                bulletinService.getBulletinsClasse(classeId)
-        );
+    public ResponseEntity<List<Bulletin>> getBulletinsClasse(@PathVariable Long classeId) {
+        return ResponseEntity.ok(bulletinService.getBulletinsClasse(classeId));
     }
 
-    /**
-     * Bulletins d’une classe par période
-     */
     @GetMapping("/classe/{classeId}/periode")
     public ResponseEntity<List<Bulletin>> getBulletinsClassePeriode(
             @PathVariable Long classeId,
@@ -105,65 +69,83 @@ public class BulletinController {
             @RequestParam TypePeriode typePeriode) {
 
         return ResponseEntity.ok(
-                bulletinService.getBulletinsClassePeriode(
-                        classeId,
-                        periode,
-                        typePeriode
-                )
-        );
+                bulletinService.getBulletinsClassePeriode(classeId, periode, typePeriode));
     }
 
-    /**
-     * Régénérer un bulletin
-     */
     @PutMapping("/regenerer")
     public ResponseEntity<Bulletin> regenererBulletin(
             @RequestParam Long etudiantId,
             @RequestParam Integer periode,
-            @RequestParam TypePeriode typePeriode) {
+            @RequestParam TypePeriode typePeriode,
+            @RequestParam(required = false) Double noteConduite) {
 
         return ResponseEntity.ok(
-                bulletinService.regenererBulletin(
-                        etudiantId,
-                        periode,
-                        typePeriode
-                )
-        );
+                bulletinService.regenererBulletin(etudiantId, periode, typePeriode, noteConduite));
     }
 
-    /**
-     * Télécharger le PDF d'un bulletin
-     * GET /api/bulletins/{id}/pdf
-     */
+    /** Télécharger le PDF d'un bulletin */
     @GetMapping("/{id}/pdf")
     public ResponseEntity<byte[]> telechargerPdf(@PathVariable Long id) {
-
-        byte[] pdfBytes = bulletinPdfService.genererPdf(id);
-
-        Bulletin bulletin = bulletinService.getBulletin(id);
-        String nomFichier = String.format("bulletin_%s_%s_%s%d.pdf",
-                bulletin.getEtudiant().getNom().toLowerCase().replace(" ", "_"),
-                bulletin.getEtudiant().getPrenom().toLowerCase().replace(" ", "_"),
-                bulletin.getTypePeriode().name().toLowerCase() + "_",
-                bulletin.getPeriode());
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDispositionFormData("attachment", nomFichier);
-        headers.setContentLength(pdfBytes.length);
-
-        return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
+        byte[] bytes = bulletinPdfService.genererPdf(id);
+        Bulletin b = bulletinService.getBulletin(id);
+        return exportResponse(bytes, nomFichier(b, "pdf"), MediaType.APPLICATION_PDF);
     }
 
-    /**
-     * Supprimer un bulletin
-     */
+    /** Télécharger le document Word d'un bulletin */
+    @GetMapping("/{id}/word")
+    public ResponseEntity<byte[]> telechargerWord(@PathVariable Long id) {
+        byte[] bytes = bulletinWordService.genererWord(id);
+        Bulletin b = bulletinService.getBulletin(id);
+        MediaType wordType = MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        return exportResponse(bytes, nomFichier(b, "docx"), wordType);
+    }
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> supprimerBulletin(
-            @PathVariable Long id) {
-
+    public ResponseEntity<Void> supprimerBulletin(@PathVariable Long id) {
         bulletinService.supprimerBulletin(id);
-
         return ResponseEntity.noContent().build();
+    }
+
+    /** Génère ou régénère (upsert) les bulletins pour tous les étudiants actifs d'une classe. */
+    @PostMapping("/classe/{classeId}/generer-tous")
+    public ResponseEntity<List<Bulletin>> genererTousPourClasse(
+            @PathVariable Long classeId,
+            @RequestParam Integer periode,
+            @RequestParam TypePeriode typePeriode,
+            @RequestBody List<NoteConduiteDto> conduites) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(bulletinService.genererTousPourClasse(classeId, periode, typePeriode, conduites));
+    }
+
+    /** Recalcule les rangs de toute une classe pour une période donnée (correction de données). */
+    @PutMapping("/classe/{classeId}/recalculer-rangs")
+    public ResponseEntity<Void> recalculerRangs(
+            @PathVariable Long classeId,
+            @RequestParam Integer periode,
+            @RequestParam TypePeriode typePeriode) {
+
+        bulletinService.recalculerRangsClasse(classeId, periode, typePeriode);
+        return ResponseEntity.ok().build();
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private String nomFichier(Bulletin b, String ext) {
+        return String.format("bulletin_%s_%s_%s%d.%s",
+                b.getEtudiant().getNom().toLowerCase().replace(" ", "_"),
+                b.getEtudiant().getPrenom().toLowerCase().replace(" ", "_"),
+                b.getTypePeriode().name().toLowerCase() + "_",
+                b.getPeriode(),
+                ext);
+    }
+
+    private ResponseEntity<byte[]> exportResponse(byte[] bytes, String filename, MediaType type) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(type);
+        headers.setContentDispositionFormData("attachment", filename);
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, HttpStatus.OK);
     }
 }

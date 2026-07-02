@@ -26,8 +26,10 @@ public interface EmploiDuTempsService {
 
     byte[] exportExcel(Long classeId);
 
+    byte[] exportWord(Long classeId);
+
     List<EmploiDuTemps> getByEnseignantAndDate(Long enseignantId, LocalDate date);
 
     List<EmploiDuTempsAvecSeance> getByEnseignantAndDateAvecSeances(Long enseignantId, LocalDate date);
-    
+
 }
