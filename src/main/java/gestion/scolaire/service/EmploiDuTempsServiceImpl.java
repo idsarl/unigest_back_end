@@ -32,6 +32,7 @@ import com.lowagie.text.FontFactory;
 import java.awt.Color;
 
 import gestion.scolaire.dto.TypeEmploi;
+import gestion.scolaire.dto.EmploiDuTempsAvecSeance;
 import gestion.scolaire.model.AnneeScolaire;
 import gestion.scolaire.model.EmploiDuTemps;
 import gestion.scolaire.repository.ClasseRepository;
@@ -49,6 +50,8 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
     private final ClasseRepository classeRepository;
     private final EnseignantRepository enseignantRepository;
     private final MatiereRepository matiereRepository;
+    private final gestion.scolaire.repository.AffectationRepository affectationRepository;
+    private final gestion.scolaire.repository.SeanceRepository seanceRepository;
 
     @Override
     public EmploiDuTemps save(EmploiDuTemps dto) {
@@ -143,6 +146,34 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
     public List<EmploiDuTemps> getByEnseignantAndDate(Long enseignantId, LocalDate date) {
         gestion.scolaire.dto.JourSemaine jourSemaine = gestion.scolaire.dto.JourSemaine.values()[date.getDayOfWeek().getValue() - 1];
         return repository.findAllValidesByDateAndJour(enseignantId, date, jourSemaine);
+    }
+
+    @Override
+    public List<EmploiDuTempsAvecSeance> getByEnseignantAndDateAvecSeances(Long enseignantId, LocalDate date) {
+        List<EmploiDuTemps> emplois = getByEnseignantAndDate(enseignantId, date);
+        List<gestion.scolaire.model.Seance> seancesDuJour = seanceRepository.findByAffectationEnseignantIdAndDate(enseignantId, date);
+
+        return emplois.stream().map(e -> {
+            EmploiDuTempsAvecSeance dto = new EmploiDuTempsAvecSeance();
+            dto.setEmploiDuTemps(e);
+            
+            if (e.getType() == TypeEmploi.COURS && e.getClasse() != null && e.getMatiere() != null) {
+                // Find affectation
+                java.util.Optional<gestion.scolaire.model.Affectation> affectation = affectationRepository.findByClasseAndEnseignantAndMatiere(
+                        e.getClasse().getId(), enseignantId, e.getMatiere().getNom());
+                
+                affectation.ifPresent(a -> {
+                    dto.setAffectationId(a.getId());
+                    // Find seance matching this emploi du temps heureDebut
+                    java.util.Optional<gestion.scolaire.model.Seance> seanceOpt = seancesDuJour.stream()
+                        .filter(s -> s.getAffectation().getId().equals(a.getId()) && 
+                                     s.getHeureDebut().equals(e.getHeureDebut()))
+                        .findFirst();
+                    seanceOpt.ifPresent(dto::setSeance);
+                });
+            }
+            return dto;
+        }).collect(Collectors.toList());
     }
 
     private void verifierConflit(EmploiDuTemps dto) {
