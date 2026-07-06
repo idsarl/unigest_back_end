@@ -15,16 +15,21 @@ public class MatiereService {
     private MatiereRepository matiereRepository;
 
     // Ajouter une matière
-    public Matiere ajouterMatiere(Matiere matiere ){
-        
+    public Matiere ajouterMatiere(Matiere matiere) {
+        if (matiere.getNom() != null && matiereRepository.existsByNomIgnoreCase(matiere.getNom())) {
+            throw new RuntimeException("Une matière avec ce nom existe déjà");
+        }
         return matiereRepository.save(matiere);
     }
 
     // Modifier une matière
-    public Matiere modifierMatiere(Long id, Matiere matiere){
+    public Matiere modifierMatiere(Long id, Matiere matiere) {
         Matiere m = matiereRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Matière introuvable"));
-        // m.setCoefficient(matiere.getCoefficient());
+        if (matiere.getNom() != null
+                && matiereRepository.existsByNomIgnoreCaseAndIdNot(matiere.getNom(), id)) {
+            throw new RuntimeException("Une matière avec ce nom existe déjà");
+        }
         m.setNom(matiere.getNom());
 
         return matiereRepository.save(m);

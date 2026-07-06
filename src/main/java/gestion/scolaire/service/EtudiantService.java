@@ -54,7 +54,16 @@ public class EtudiantService {
         //     throw new IllegalArgumentException("L'identifiant de connexion (email ou téléphone) est obligatoire");
         // }
 
-         String encodedPassword = passwordEncoder.encode("123456");
+        if (etudiant.getEmail() != null && !etudiant.getEmail().isBlank()
+                && etudiantRepository.existsByEmail(etudiant.getEmail())) {
+            throw new RuntimeException("Un étudiant avec cet email existe déjà");
+        }
+        if (etudiant.getTelephone() != null && !etudiant.getTelephone().isBlank()
+                && etudiantRepository.existsByTelephone(etudiant.getTelephone())) {
+            throw new RuntimeException("Un étudiant avec ce numéro de téléphone existe déjà");
+        }
+
+        String encodedPassword = passwordEncoder.encode("123456");
         etudiant.setPassword(encodedPassword);
         etudiant.setRole(Role.ETUDIANT);
         etudiant.setActif(true);
@@ -122,6 +131,15 @@ public class EtudiantService {
     public Etudiant modifierEtudiant(Long id, Etudiant data){
 
         Etudiant e = getEtudiant(id);
+
+        if (data.getEmail() != null && !data.getEmail().isBlank()
+                && etudiantRepository.existsByEmailAndIdNot(data.getEmail(), id)) {
+            throw new RuntimeException("Un étudiant avec cet email existe déjà");
+        }
+        if (data.getTelephone() != null && !data.getTelephone().isBlank()
+                && etudiantRepository.existsByTelephoneAndIdNot(data.getTelephone(), id)) {
+            throw new RuntimeException("Un étudiant avec ce numéro de téléphone existe déjà");
+        }
 
         e.setNom(data.getNom());
         e.setPrenom(data.getPrenom());
@@ -205,6 +223,12 @@ public class EtudiantService {
 
         // Sauvegarder l'étudiant
         Etudiant savedEtudiant = etudiantRepository.save(etudiant);
+
+        // Vérifier qu'il n'existe pas déjà une inscription pour cet étudiant dans cette classe/année
+        if (inscriptionRepository.existsByEtudiantIdAndClasseIdAndAnneeScolaireId(
+                savedEtudiant.getId(), classeId, anneeScolaire.getId())) {
+            throw new RuntimeException("Cet étudiant est déjà inscrit dans cette classe pour cette année scolaire");
+        }
 
         // Créer l'inscription
         Inscription inscription = new Inscription();

@@ -44,4 +44,10 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
             AND i.statut = 'INSCRIT'
             """)
     long countEtudiantsActifsByClasse(Long classeId);
+
+    boolean existsByEtudiantIdAndClasseIdAndAnneeScolaireId(
+            Long etudiantId, Long classeId, Long anneeScolaireId);
+
+    boolean existsByEtudiantIdAndClasseIdAndAnneeScolaireIdAndIdNot(
+            Long etudiantId, Long classeId, Long anneeScolaireId, Long id);
 }

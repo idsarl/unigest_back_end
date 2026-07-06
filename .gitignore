@@ -44,3 +44,8 @@ update_seances.js
 
 ### Fichiers de test ###
 src/main/resources/data_insert.sql
+
+### Node (scripts ponctuels, hors périmètre du backend Java) ###
+node_modules/
+package.json
+package-lock.json

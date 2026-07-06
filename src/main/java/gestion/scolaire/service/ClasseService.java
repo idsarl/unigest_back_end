@@ -43,11 +43,14 @@ public class ClasseService {
 
 
     // 1️⃣ Créer une classe
-    public Classe creerClasse(String nom, Long filiereId){
+    public Classe creerClasse(String nom, Long filiereId) {
 
         Filiere filiere = filiereRepository.findById(filiereId)
                 .orElseThrow(() -> new RuntimeException("Filière introuvable"));
-        
+
+        if (classeRepository.existsByNomIgnoreCaseAndFiliereId(nom, filiereId)) {
+            throw new RuntimeException("Une classe avec ce nom existe déjà dans cette filière");
+        }
 
         Classe classe = new Classe();
         classe.setNom(nom);
@@ -63,15 +66,17 @@ public class ClasseService {
         Classe classe = classeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Classe introuvable"));
 
-        if(nom != null){
+        if (nom != null) {
+            Long targetFiliereId = filiereId != null ? filiereId : classe.getFiliere().getId();
+            if (classeRepository.existsByNomIgnoreCaseAndFiliereIdAndIdNot(nom, targetFiliereId, id)) {
+                throw new RuntimeException("Une classe avec ce nom existe déjà dans cette filière");
+            }
             classe.setNom(nom);
         }
 
-
-        if(filiereId != null){
+        if (filiereId != null) {
             Filiere filiere = filiereRepository.findById(filiereId)
                     .orElseThrow(() -> new RuntimeException("Filière introuvable"));
-
             classe.setFiliere(filiere);
         }
 

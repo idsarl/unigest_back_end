@@ -12,4 +12,8 @@ public interface FiliereRepository extends JpaRepository<Filiere, Long> {
     List<Filiere> findByNomContainingIgnoreCase(String nom);
     List<Filiere> findByActifTrue();
     List<Filiere> findByNiveauId(Long niveauId);
+
+    boolean existsByNomIgnoreCaseAndNiveauId(String nom, Long niveauId);
+
+    boolean existsByNomIgnoreCaseAndNiveauIdAndIdNot(String nom, Long niveauId, Long id);
 }

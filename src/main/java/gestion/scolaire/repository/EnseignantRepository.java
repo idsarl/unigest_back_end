@@ -8,4 +8,8 @@ import gestion.scolaire.model.Enseignant;
 
 public interface EnseignantRepository extends JpaRepository<Enseignant, Long> {
     List<Enseignant> findByNomContainingIgnoreCase(String nom);
+
+    boolean existsByEmail(String email);
+
+    boolean existsByEmailAndIdNot(String email, Long id);
 }

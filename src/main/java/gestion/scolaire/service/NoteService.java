@@ -68,19 +68,19 @@ public class NoteService {
 
                 AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
 
-                // boolean existe = noteRepository
-                //                 .existsByEtudiantIdAndAffectationIdAndAnneeScolaireIdAndMatiereIdAndPeriodeAndTypeAndTypePeriode(
-                //                                 etudiantId,
-                //                                 affectationId,
-                //                                 anneeActive.getId(),
-                //                                 matiereId,
-                //                                 periode,
-                //                                 type,
-                //                                 typePeriode);
+                boolean existe = noteRepository
+                                .existsByEtudiantIdAndAffectationIdAndAnneeScolaireIdAndMatiereIdAndPeriodeAndTypeAndTypePeriode(
+                                                etudiantId,
+                                                affectationId,
+                                                anneeActive.getId(),
+                                                matiereId,
+                                                periode,
+                                                type,
+                                                typePeriode);
 
-                // if (existe) {
-                //         throw new RuntimeException("Cette note existe déjà pour cet étudiant");
-                // }
+                if (existe) {
+                        throw new RuntimeException("Cette note existe déjà pour cet étudiant dans cette période");
+                }
 
                 ClasseMatiere classeMatiere = classeMatiereRepository
                                 .findByClasseIdAndMatiereId(

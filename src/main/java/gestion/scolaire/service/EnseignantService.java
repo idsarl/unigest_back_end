@@ -24,6 +24,11 @@ public class EnseignantService {
     // Créer
     public Enseignant creerEnseignant(Enseignant enseignant) {
 
+        if (enseignant.getEmail() != null && !enseignant.getEmail().isBlank()
+                && enseignantRepository.existsByEmail(enseignant.getEmail())) {
+            throw new RuntimeException("Un enseignant avec cet email existe déjà");
+        }
+
         String encodedPassword = passwordEncoder.encode("123456");
         enseignant.setPassword(encodedPassword);
         enseignant.setRole(Role.ENSEIGNANT);
@@ -70,6 +75,10 @@ public class EnseignantService {
         if (data.getPassword() != null) {
             String encodedPassword = passwordEncoder.encode(data.getPassword());
             enseignant.setPassword(encodedPassword);
+        }
+        if (data.getEmail() != null && !data.getEmail().isBlank()
+                && enseignantRepository.existsByEmailAndIdNot(data.getEmail(), id)) {
+            throw new RuntimeException("Un enseignant avec cet email existe déjà");
         }
         enseignant.setNom(data.getNom());
         enseignant.setPrenom(data.getPrenom());

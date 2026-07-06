@@ -23,6 +23,10 @@ public class ClasseMatiereService {
     // ✅ Ajouter une matière à une classe avec coefficient
     public ClasseMatiere addMatiereToClasse(Long classeId, Long matiereId, double coefficient) {
 
+        if (coefficient <= 0) {
+            throw new RuntimeException("Le coefficient doit être supérieur à zéro");
+        }
+
         if (repository.existsByClasseIdAndMatiereId(classeId, matiereId)) {
             throw new RuntimeException("Cette matière est déjà affectée à cette classe");
         }
@@ -43,15 +47,18 @@ public class ClasseMatiereService {
 
     public ClasseMatiere update(Long id, ClasseMatiere classeMatiere) {
 
-    ClasseMatiere existing = repository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Classe introuvable"));
+        ClasseMatiere existing = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("ClasseMatiere introuvable"));
 
-    // ✅ Mise à jour
-    existing.setClasse(classeMatiere.getClasse());
-    existing.setMatiere(classeMatiere.getMatiere());
-    existing.setCoefficient(classeMatiere.getCoefficient());
+        if (classeMatiere.getCoefficient() <= 0) {
+            throw new RuntimeException("Le coefficient doit être supérieur à zéro");
+        }
 
-    return repository.save(existing);
+        existing.setClasse(classeMatiere.getClasse());
+        existing.setMatiere(classeMatiere.getMatiere());
+        existing.setCoefficient(classeMatiere.getCoefficient());
+
+        return repository.save(existing);
     }
 
     // ✅ Lister les matières d'une classe
