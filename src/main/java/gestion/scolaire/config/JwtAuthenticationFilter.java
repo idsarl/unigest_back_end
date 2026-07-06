@@ -73,7 +73,7 @@ protected void doFilterInternal(HttpServletRequest request,
             String path = request.getServletPath();
 
         // Bypass JWT uniquement pour login et Swagger
-        if (path.startsWith("/api/auth")
+        if (path.equals("/api/auth/login")
                 || path.contains("swagger")
                 || path.contains("api-docs")) {
             filterChain.doFilter(request, response);
