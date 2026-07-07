@@ -465,9 +465,9 @@ public class SeanceService {
         return result;
     }
 
-    public Map<String, Object> getTempsAvantProchaineSeanceParEnseignant(Long enseignantId) {
-        LocalDate aujourd_hui = LocalDate.now();
-        LocalTime maintenant = LocalTime.now();
+    public Map<String, Object> getTempsAvantProchaineSeanceParEnseignant(Long enseignantId, String dateStr, String timeStr) {
+        LocalDate aujourd_hui = (dateStr != null && !dateStr.isBlank()) ? LocalDate.parse(dateStr) : LocalDate.now();
+        LocalTime maintenant = (timeStr != null && !timeStr.isBlank()) ? LocalTime.parse(timeStr) : LocalTime.now();
 
         return emploiDuTempsService.getByEnseignantAndDate(enseignantId, aujourd_hui).stream()
                 .filter(s -> s.getHeureDebut() != null &&

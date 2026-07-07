@@ -138,8 +138,10 @@ public class SeanceController {
         @Operation(summary = "Récupérer le temps restant avant la prochaine séance du jour pour un enseignant")
         @GetMapping("/enseignant/{enseignantId}/prochaine")
         public ResponseEntity<Map<String, Object>> getTempsAvantProchaineSeanceParEnseignant(
-                        @PathVariable Long enseignantId) {
-                Map<String, Object> prochaine = seanceService.getTempsAvantProchaineSeanceParEnseignant(enseignantId);
+                        @PathVariable Long enseignantId,
+                        @RequestParam(required = false) String date,
+                        @RequestParam(required = false) String time) {
+                Map<String, Object> prochaine = seanceService.getTempsAvantProchaineSeanceParEnseignant(enseignantId, date, time);
                 return ResponseEntity.ok(prochaine);
         }
 
