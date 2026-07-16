@@ -56,10 +56,12 @@ public class AuthController {
                         loginRequest.getLogin(), loginRequest.getLogin()
                 ).orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
-        // Seuls ADMIN, ENSEIGNANT et COMPTABLE peuvent se connecter
+        // Rôles autorisés à utiliser l'application.
         if (user.getRole() != Role.ADMIN
                 && user.getRole() != Role.ENSEIGNANT
-                && user.getRole() != Role.COMPTABLE) {
+                && user.getRole() != Role.COMPTABLE
+                && user.getRole() != Role.PARENT
+                && user.getRole() != Role.ETUDIANT) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", "Accès non autorisé pour ce rôle"));
         }
@@ -70,10 +72,16 @@ public class AuthController {
         authData.put("nom", user.getNom());
         authData.put("prenom", user.getPrenom());
         authData.put("role", user.getRole().name());
+        // Identifiant commun à tous les rôles, utilisé notamment par l'espace parent.
+        authData.put("id", user.getId());
 
         // Retourner l'ID de l'enseignant pour le frontend
         if (user.getRole() == Role.ENSEIGNANT) {
             authData.put("enseignantId", user.getId());
+        }
+
+        if (user.getRole() == Role.PARENT) {
+            authData.put("parentId", user.getId());
         }
 
         return ResponseEntity.ok(authData);
