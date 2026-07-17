@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import gestion.scolaire.model.Enseignant;
 import gestion.scolaire.model.Role;
@@ -23,31 +25,34 @@ public class EnseignantService {
 
     // Créer
     public Enseignant creerEnseignant(Enseignant enseignant) {
+        if (enseignant.getPassword() == null || enseignant.getPassword().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Le mot de passe est obligatoire"
+            );
+        }
 
         if (enseignant.getEmail() != null && !enseignant.getEmail().isBlank()
                 && enseignantRepository.existsByEmail(enseignant.getEmail())) {
             throw new RuntimeException("Un enseignant avec cet email existe déjà");
         }
 
-        String encodedPassword = passwordEncoder.encode("123456");
-        enseignant.setPassword(encodedPassword);
+        String rawPassword = enseignant.getPassword();
+        enseignant.setPassword(passwordEncoder.encode(rawPassword));
         enseignant.setRole(Role.ENSEIGNANT);
         enseignant.setActif(true);
         
         Enseignant saved = enseignantRepository.save(enseignant);
 
-    if (saved.getEmail() != null && !saved.getEmail().isBlank()) {
-        envoyerMailCreation(saved);
-    }
+        if (saved.getEmail() != null && !saved.getEmail().isBlank()) {
+            envoyerMailCreation(saved, rawPassword);
+        }
 
     return saved;
 
     }
 
-   private void envoyerMailCreation(Enseignant e) {
-    // 1. Génération d'un mot de passe temporaire (ex: simple random)
-    String tempPassword = "123456";
-    
+	   private void envoyerMailCreation(Enseignant e, String tempPassword) {
     // 2. Construction du HTML
     String htmlContent = """
         <div style="font-family: sans-serif; padding: 20px;">

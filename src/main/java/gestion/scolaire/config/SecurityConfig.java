@@ -94,8 +94,26 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/inscriptions/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/inscriptions/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/inscriptions/**").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/inscriptions/etudiant/*").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT", "ETUDIANT")
                         .requestMatchers(HttpMethod.GET, "/api/inscriptions/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE")
+                        // L'espace étudiant mobile est strictement en lecture seule.
+                        .requestMatchers(HttpMethod.GET, "/api/etudiants/*").hasAnyAuthority("ADMIN", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/notes/etudiant/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/appels/etudiant/*").hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/emplois-du-temps/classe/*").hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/seances").hasAnyAuthority("ADMIN", "ENSEIGNANT", "ETUDIANT")
                         .requestMatchers("/api/etudiants/**").hasAuthority("ADMIN")
+                        // Un parent peut consulter son profil et la liste de ses enfants.
+                        .requestMatchers(HttpMethod.GET, "/api/parents/*").hasAnyAuthority("ADMIN", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/utilisateurs/parent/*/enfants").hasAnyAuthority("ADMIN", "PARENT")
+                        // La messagerie mobile est disponible aux enseignants,
+                        // parents et etudiants authentifies. L'identite de
+                        // l'expediteur est toujours resolue depuis le JWT.
+                        .requestMatchers("/api/messages/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
+                        // Le parent doit pouvoir choisir un enseignant avant
+                        // d'ouvrir une conversation.
+                        .requestMatchers(HttpMethod.GET, "/api/enseignants", "/api/enseignants/*")
+                        .hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
                         .requestMatchers("/api/parents/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/annees-scolaires/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/filieres/**").hasAuthority("ADMIN")
