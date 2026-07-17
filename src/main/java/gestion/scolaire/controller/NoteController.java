@@ -7,12 +7,14 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import gestion.scolaire.dto.NoteBatchRequest;
 import gestion.scolaire.model.Note;
 import gestion.scolaire.model.TypeNote;
 import gestion.scolaire.model.TypePeriode;
+import gestion.scolaire.security.AccessGuard;
 import gestion.scolaire.service.NoteService;
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 public class NoteController {
 
     private final NoteService noteService;
+    private final AccessGuard accessGuard;
 
     /**
      * Ajouter une note
@@ -126,7 +129,10 @@ public class NoteController {
      */
     @GetMapping("/etudiant/{etudiantId}")
     public ResponseEntity<List<Map<String, Object>>> getNotesEtudiant(
-            @PathVariable Long etudiantId) {
+            @PathVariable Long etudiantId,
+            Authentication authentication) {
+
+        accessGuard.checkEtudiantAccess(authentication, etudiantId);
 
         return ResponseEntity.ok(
                 noteService.getNotesEtudiant(etudiantId)
@@ -143,7 +149,10 @@ public class NoteController {
     public ResponseEntity<List<Map<String, Object>>> getNotesEtudiantPeriode(
             @PathVariable Long etudiantId,
             @RequestParam Integer periode,
-            @RequestParam TypePeriode typePeriode) {
+            @RequestParam TypePeriode typePeriode,
+            Authentication authentication) {
+
+        accessGuard.checkEtudiantAccess(authentication, etudiantId);
 
         return ResponseEntity.ok(
                 noteService.getNotesEtudiantPeriode(
@@ -230,7 +239,10 @@ public class NoteController {
     public ResponseEntity<Double> calculerMoyenneEtudiant(
             @PathVariable Long etudiantId,
             @RequestParam Integer periode,
-            @RequestParam TypePeriode typePeriode) {
+            @RequestParam TypePeriode typePeriode,
+            Authentication authentication) {
+
+        accessGuard.checkEtudiantAccess(authentication, etudiantId);
 
         return ResponseEntity.ok(
                 noteService.calculerMoyenneEtudiant(

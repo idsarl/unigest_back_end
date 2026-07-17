@@ -6,12 +6,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import gestion.scolaire.service.BulletinService.NoteConduiteDto;
 
 import gestion.scolaire.model.Bulletin;
 import gestion.scolaire.model.TypePeriode;
+import gestion.scolaire.security.AccessGuard;
 import gestion.scolaire.service.BulletinPdfService;
 import gestion.scolaire.service.BulletinService;
 import gestion.scolaire.service.BulletinWordService;
@@ -25,6 +27,7 @@ public class BulletinController {
     private final BulletinService bulletinService;
     private final BulletinPdfService bulletinPdfService;
     private final BulletinWordService bulletinWordService;
+    private final AccessGuard accessGuard;
 
     @PostMapping
     public ResponseEntity<Bulletin> genererBulletin(
@@ -38,12 +41,16 @@ public class BulletinController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Bulletin> getBulletin(@PathVariable Long id) {
-        return ResponseEntity.ok(bulletinService.getBulletin(id));
+    public ResponseEntity<Bulletin> getBulletin(@PathVariable Long id, Authentication authentication) {
+        Bulletin bulletin = bulletinService.getBulletin(id);
+        accessGuard.checkEtudiantAccess(authentication, bulletin.getEtudiant().getId());
+        return ResponseEntity.ok(bulletin);
     }
 
     @GetMapping("/etudiant/{etudiantId}")
-    public ResponseEntity<List<Bulletin>> getBulletinsEtudiant(@PathVariable Long etudiantId) {
+    public ResponseEntity<List<Bulletin>> getBulletinsEtudiant(
+            @PathVariable Long etudiantId, Authentication authentication) {
+        accessGuard.checkEtudiantAccess(authentication, etudiantId);
         return ResponseEntity.ok(bulletinService.getBulletinsEtudiant(etudiantId));
     }
 
@@ -51,7 +58,10 @@ public class BulletinController {
     public ResponseEntity<Bulletin> getBulletinPeriode(
             @PathVariable Long etudiantId,
             @RequestParam Integer periode,
-            @RequestParam TypePeriode typePeriode) {
+            @RequestParam TypePeriode typePeriode,
+            Authentication authentication) {
+
+        accessGuard.checkEtudiantAccess(authentication, etudiantId);
 
         return ResponseEntity.ok(
                 bulletinService.getBulletinEtudiantPeriode(etudiantId, periode, typePeriode));
@@ -85,17 +95,19 @@ public class BulletinController {
 
     /** Télécharger le PDF d'un bulletin */
     @GetMapping("/{id}/pdf")
-    public ResponseEntity<byte[]> telechargerPdf(@PathVariable Long id) {
-        byte[] bytes = bulletinPdfService.genererPdf(id);
+    public ResponseEntity<byte[]> telechargerPdf(@PathVariable Long id, Authentication authentication) {
         Bulletin b = bulletinService.getBulletin(id);
+        accessGuard.checkEtudiantAccess(authentication, b.getEtudiant().getId());
+        byte[] bytes = bulletinPdfService.genererPdf(id);
         return exportResponse(bytes, nomFichier(b, "pdf"), MediaType.APPLICATION_PDF);
     }
 
     /** Télécharger le document Word d'un bulletin */
     @GetMapping("/{id}/word")
-    public ResponseEntity<byte[]> telechargerWord(@PathVariable Long id) {
-        byte[] bytes = bulletinWordService.genererWord(id);
+    public ResponseEntity<byte[]> telechargerWord(@PathVariable Long id, Authentication authentication) {
         Bulletin b = bulletinService.getBulletin(id);
+        accessGuard.checkEtudiantAccess(authentication, b.getEtudiant().getId());
+        byte[] bytes = bulletinWordService.genererWord(id);
         MediaType wordType = MediaType.parseMediaType(
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
         return exportResponse(bytes, nomFichier(b, "docx"), wordType);

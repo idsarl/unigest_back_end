@@ -56,16 +56,6 @@ public class AuthController {
                         loginRequest.getLogin(), loginRequest.getLogin()
                 ).orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
-        // Rôles autorisés à utiliser l'application.
-        if (user.getRole() != Role.ADMIN
-                && user.getRole() != Role.ENSEIGNANT
-                && user.getRole() != Role.COMPTABLE
-                && user.getRole() != Role.PARENT
-                && user.getRole() != Role.ETUDIANT) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("message", "Accès non autorisé pour ce rôle"));
-        }
-
         Map<String, Object> authData = new HashMap<>();
         authData.put("token", jwtUtil.generateToken(user));
         authData.put("type", "Bearer");

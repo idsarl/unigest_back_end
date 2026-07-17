@@ -72,10 +72,26 @@ public class SecurityConfig {
                         // ADMIN only: paramètres école et seuils d'appréciation
                         .requestMatchers("/api/parametres/**").hasAuthority("ADMIN")
 
-                        // ADMIN + COMPTABLE: finance
+                        // ADMIN + COMPTABLE: finance ; PARENT : lecture de l'etat des paiements
+                        // de son/ses enfant(s) uniquement (ownership verifie dans le controleur)
+                        .requestMatchers(HttpMethod.POST, "/api/paiements/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+                        .requestMatchers(HttpMethod.PUT, "/api/paiements/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+                        .requestMatchers(HttpMethod.DELETE, "/api/paiements/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+                        .requestMatchers(HttpMethod.GET, "/api/paiements/etudiant/**").hasAnyAuthority("ADMIN", "COMPTABLE", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/paiements/resume/*").hasAnyAuthority("ADMIN", "COMPTABLE", "PARENT")
                         .requestMatchers("/api/paiements/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers("/api/depenses/**").hasAnyAuthority("ADMIN", "COMPTABLE")
-                        .requestMatchers("/api/categorie-depense/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+                        .requestMatchers("/api/categories/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+
+                        // Bulletins : mutations reservees a ADMIN/COMPTABLE, lecture ouverte
+                        // a l'etudiant concerne / son parent (ownership verifie dans le controleur)
+                        .requestMatchers(HttpMethod.POST, "/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+                        .requestMatchers(HttpMethod.PUT, "/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+                        .requestMatchers(HttpMethod.DELETE, "/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+                        .requestMatchers(HttpMethod.GET, "/api/bulletins/etudiant/**").hasAnyAuthority("ADMIN", "COMPTABLE", "ETUDIANT", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/bulletins/*/pdf").hasAnyAuthority("ADMIN", "COMPTABLE", "ETUDIANT", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/bulletins/*/word").hasAnyAuthority("ADMIN", "COMPTABLE", "ETUDIANT", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/bulletins/*").hasAnyAuthority("ADMIN", "COMPTABLE", "ETUDIANT", "PARENT")
                         .requestMatchers("/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
 
                         // ADMIN only: mutations sensibles sur les donnees de base
@@ -94,28 +110,30 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/inscriptions/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/inscriptions/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/inscriptions/**").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/inscriptions/etudiant/*").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT", "ETUDIANT")
+                        // ETUDIANT/PARENT : lecture de leurs propres données (ownership vérifié dans les contrôleurs via AccessGuard)
+                        .requestMatchers(HttpMethod.GET, "/api/inscriptions/etudiant/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
                         .requestMatchers(HttpMethod.GET, "/api/inscriptions/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE")
-                        // L'espace étudiant mobile est strictement en lecture seule.
-                        .requestMatchers(HttpMethod.GET, "/api/etudiants/*").hasAnyAuthority("ADMIN", "ETUDIANT")
-                        .requestMatchers(HttpMethod.GET, "/api/notes/etudiant/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
-                        .requestMatchers(HttpMethod.GET, "/api/appels/etudiant/*").hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
-                        .requestMatchers(HttpMethod.GET, "/api/emplois-du-temps/classe/*").hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
-                        .requestMatchers(HttpMethod.GET, "/api/seances").hasAnyAuthority("ADMIN", "ENSEIGNANT", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/notes/etudiant/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/appels/etudiant/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/emplois-du-temps/classe/*").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/seances").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/utilisateurs/parent/*/enfants").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT")
+                        .requestMatchers(HttpMethod.GET, "/api/enseignants").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
+                        .requestMatchers("/api/messages/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
+
+                        .requestMatchers(HttpMethod.POST, "/api/etudiants/**").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/etudiants/**").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/etudiants/**").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/etudiants/*").hasAnyAuthority("ADMIN", "ETUDIANT", "PARENT")
                         .requestMatchers("/api/etudiants/**").hasAuthority("ADMIN")
-                        // Un parent peut consulter son profil et la liste de ses enfants.
+
+                        .requestMatchers(HttpMethod.POST, "/api/parents/**").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/parents/**").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/parents/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/parents/*").hasAnyAuthority("ADMIN", "PARENT")
-                        .requestMatchers(HttpMethod.GET, "/api/utilisateurs/parent/*/enfants").hasAnyAuthority("ADMIN", "PARENT")
-                        // La messagerie mobile est disponible aux enseignants,
-                        // parents et etudiants authentifies. L'identite de
-                        // l'expediteur est toujours resolue depuis le JWT.
-                        .requestMatchers("/api/messages/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
-                        // Le parent doit pouvoir choisir un enseignant avant
-                        // d'ouvrir une conversation.
-                        .requestMatchers(HttpMethod.GET, "/api/enseignants", "/api/enseignants/*")
-                        .hasAnyAuthority("ADMIN", "ENSEIGNANT", "PARENT", "ETUDIANT")
                         .requestMatchers("/api/parents/**").hasAuthority("ADMIN")
-                        .requestMatchers("/api/annees-scolaires/**").hasAuthority("ADMIN")
+
+                        .requestMatchers("/api/annee-scolaire/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/filieres/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/niveaux/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/emplois-du-temps/**").hasAuthority("ADMIN")

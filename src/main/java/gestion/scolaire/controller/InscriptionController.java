@@ -4,10 +4,12 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import gestion.scolaire.model.Etudiant;
 import gestion.scolaire.model.Inscription;
+import gestion.scolaire.security.AccessGuard;
 import gestion.scolaire.service.InscriptionService;
 
 @RestController
@@ -16,6 +18,9 @@ public class InscriptionController {
 
         @Autowired
         private InscriptionService inscriptionService;
+
+        @Autowired
+        private AccessGuard accessGuard;
 
         // 1️⃣ Inscrire un étudiant
         @PostMapping
@@ -37,7 +42,9 @@ public class InscriptionController {
 
         // 2️⃣ Récupérer les inscriptions d'un étudiant
         @GetMapping("/etudiant/{id}")
-        public ResponseEntity<List<Inscription>> getInscriptionsParEtudiant(@PathVariable Long id) {
+        public ResponseEntity<List<Inscription>> getInscriptionsParEtudiant(@PathVariable Long id, Authentication authentication) {
+
+                accessGuard.checkEtudiantAccess(authentication, id);
 
                 return ResponseEntity.ok(inscriptionService.getAllEtudiant(id));
         }

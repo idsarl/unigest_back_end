@@ -5,12 +5,14 @@ import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import gestion.scolaire.dto.AppelBatchRequest;
 import gestion.scolaire.dto.ClasseAttendanceSummaryDTO;
 import gestion.scolaire.model.Appel;
 import gestion.scolaire.model.StatutPresence;
+import gestion.scolaire.security.AccessGuard;
 import gestion.scolaire.service.AbsenceClassePdfService;
 import gestion.scolaire.service.AppelService;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ public class AppelController {
 
         private final AppelService          appelService;
         private final AbsenceClassePdfService absenceClassePdfService;
+        private final AccessGuard accessGuard;
 
         /**
          * 1️⃣ Faire l'appel (marquer présence/absence/retard)
@@ -88,7 +91,10 @@ public class AppelController {
          */
         @GetMapping("/etudiant/{etudiantId}")
         public ResponseEntity<List<Appel>> getAppelsParEtudiant(
-                        @PathVariable Long etudiantId) {
+                        @PathVariable Long etudiantId,
+                        Authentication authentication) {
+
+                accessGuard.checkEtudiantAccess(authentication, etudiantId);
 
                 return ResponseEntity.ok(
                                 appelService.getAppelsParEtudiant(etudiantId));

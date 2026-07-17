@@ -394,8 +394,10 @@ public class SeanceService {
             return map;
         }
 
-        // 2. Récupérer toutes les notes pour cette enseignant, cette matière et cette classe
-        List<Note> notes = noteRepository.findByEnseignantMatiereClasse(enseignantId, matiere, classe.getId());
+        // 2. Récupérer les notes de l'année scolaire active pour cet enseignant, cette matière et cette classe
+        Long anneeActiveId = annnAnneeScolaireService.getAnneeActive().getId();
+        List<Note> notes = noteRepository.findByEnseignantMatiereClasse(
+                enseignantId, matiere, classe.getId(), anneeActiveId);
         System.out.println("notes trouvées: " + notes.size());
 
         if (notes.isEmpty()) {
