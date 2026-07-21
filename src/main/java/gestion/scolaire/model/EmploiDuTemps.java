@@ -2,6 +2,7 @@ package gestion.scolaire.model;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -20,10 +21,19 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Index;
 import lombok.Data;
 
 @Data
 @Entity
+@Table(
+    name = "emploi_du_temps",
+    indexes = {
+        @Index(name = "idx_edt_enseignant_annee", columnList = "enseignant_id, annee_scolaire_id"),
+        @Index(name = "idx_edt_classe", columnList = "classe_id")
+    }
+)
 public class EmploiDuTemps {
 
     @Id
@@ -52,10 +62,10 @@ public class EmploiDuTemps {
     @Enumerated(EnumType.STRING)
     private Set<JourSemaine> jours = new HashSet<>();
 
-    // Heure début
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm")
     private LocalTime heureDebut;
 
-    // Heure fin
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm")
     private LocalTime heureFin;
 
     // Début validité emploi du temps

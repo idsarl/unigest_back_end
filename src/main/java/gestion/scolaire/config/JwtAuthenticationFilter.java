@@ -123,4 +123,3 @@ if (path.equals("/api/auth/login")
     filterChain.doFilter(request, response);
 }
 }
-

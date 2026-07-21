@@ -11,6 +11,13 @@ import lombok.Data;
 
 @Data
 @Entity
+@jakarta.persistence.Table(
+    name = "affectation",
+    indexes = {
+        @jakarta.persistence.Index(name = "idx_affectation_enseignant_annee", columnList = "enseignant_id, annee_scolaire_id"),
+        @jakarta.persistence.Index(name = "idx_affectation_classe", columnList = "classe_id")
+    }
+)
 public class Affectation {
 
     @Id
@@ -20,7 +27,7 @@ public class Affectation {
     @ManyToOne
     private Enseignant enseignant;
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "affectation_matiere", joinColumns = @JoinColumn(name = "affectation_id"), inverseJoinColumns = @JoinColumn(name = "matiere_id"))
     private List<Matiere> matieres;
 

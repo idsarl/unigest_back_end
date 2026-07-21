@@ -24,9 +24,9 @@ public class ParentService {
     // Créer un parent
     public Parent creerParent(Parent parent) {
         if (parent.getPassword() == null || parent.getPassword().isBlank()) {
-            throw new IllegalArgumentException("Le mot de passe du parent est obligatoire");
+            throw new IllegalArgumentException("Le mot de passe est obligatoire");
         }
-        if ((parent.getEmail() == null || parent.getEmail().isBlank()) && 
+        if ((parent.getEmail() == null || parent.getEmail().isBlank()) &&
             (parent.getTelephone() == null || parent.getTelephone().isBlank())) {
             throw new IllegalArgumentException("L'identifiant de connexion (email ou téléphone) est obligatoire");
         }

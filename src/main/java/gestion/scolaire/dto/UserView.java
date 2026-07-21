@@ -1,6 +1,5 @@
 package gestion.scolaire.dto;
 
-import org.springframework.beans.factory.annotation.Value;
 import gestion.scolaire.model.Role;
 
 import org.springframework.beans.factory.annotation.Value;

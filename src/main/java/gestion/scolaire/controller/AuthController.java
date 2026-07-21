@@ -10,8 +10,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import gestion.scolaire.config.LoginRequest;
 import gestion.scolaire.dto.UserView;
+import gestion.scolaire.model.Role;
 import gestion.scolaire.model.Utilisateur;
 import gestion.scolaire.repository.UtilisateurRepository;
 import gestion.scolaire.util.JwtUtil;
@@ -34,60 +33,58 @@ public class AuthController {
 
     @Autowired
     private UtilisateurRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
 
-    
-//     @PostMapping("/login")
-//     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
 
-//         Authentication authentication =
-//                 authenticationManager.authenticate(
-//                         new UsernamePasswordAuthenticationToken(
-//                                 loginRequest.getLogin(),
-//                                 loginRequest.getPassword()
-//                         )
-//                 );
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            loginRequest.getLogin(),
+                            loginRequest.getPassword()
+                    )
+            );
+        } catch (AuthenticationException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Identifiants incorrects"));
+        }
 
-//         Utilisateur user = userRepository
-//                 .findByEmailOrTelephone(
-//                         loginRequest.getLogin(),
-//                         loginRequest.getLogin()
-//                 )
-//                 .orElseThrow();
+                Utilisateur user = userRepository.findByEmailOrTelephone(
+                        loginRequest.getLogin(), loginRequest.getLogin()
+                ).orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
-//         Map<String, Object> authData = new HashMap<>();
-//         authData.put("token", jwtUtil.generateToken(user));
-//         authData.put("type", "Bearer");
-
-//         return ResponseEntity.ok(authData);
-//     }
-
-        @PostMapping("/login")
-        public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(loginRequest.getLogin(), loginRequest.getPassword())
-        );
-
-        Utilisateur user = userRepository.findByEmailOrTelephone(
-                loginRequest.getLogin(), loginRequest.getLogin()
-        ).orElseThrow();
+        // Vérification des rôles autorisés à se connecter via mobile
+        if (user.getRole() != Role.ADMIN
+                && user.getRole() != Role.ENSEIGNANT
+                && user.getRole() != Role.PARENT
+                && user.getRole() != Role.ETUDIANT
+                && user.getRole() != Role.COMPTABLE) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Accès non autorisé pour ce rôle"));
+        }
 
         Map<String, Object> authData = new HashMap<>();
         authData.put("token", jwtUtil.generateToken(user));
-        authData.put("type", "Bearer");
-        
+        authData.put("type", "Bearer");        
         // Ajout des infos utilisateur
         authData.put("id", user.getId());
         authData.put("nom", user.getNom());
         authData.put("prenom", user.getPrenom());
-        authData.put("role", user.getRole());
+        authData.put("role", user.getRole().name());
+
+        if (user.getRole() == Role.ENSEIGNANT) {
+            authData.put("enseignantId", user.getId());
+        } else if (user.getRole() == Role.ETUDIANT) {
+            authData.put("etudiantId", user.getId());
+        }
 
         return ResponseEntity.ok(authData);
-}
+    }
 
-   @GetMapping("/me")
+    @GetMapping("/me")
     public ResponseEntity<UserView> getCurrentUser(Authentication authentication) {
 
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -101,7 +98,4 @@ public class AuthController {
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
-
-
-
 }

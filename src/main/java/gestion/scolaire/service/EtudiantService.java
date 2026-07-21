@@ -46,14 +46,17 @@ public class EtudiantService {
     private InscriptionRepository inscriptionRepository;
 
     public Etudiant creerEtudiant(Etudiant etudiant) {
-        if (etudiant.getPassword() == null || etudiant.getPassword().isBlank()) {
-            throw new IllegalArgumentException("Le mot de passe de l'étudiant est obligatoire");
+        if (etudiant.getParent() == null || etudiant.getParent().getId() == null) {
+            throw new IllegalArgumentException("Le parent doit être créé avant l'étudiant");
         }
-        if ((etudiant.getEmail() == null || etudiant.getEmail().isBlank()) && 
-            (etudiant.getTelephone() == null || etudiant.getTelephone().isBlank())) {
-            throw new IllegalArgumentException("L'identifiant de connexion (email ou téléphone) est obligatoire");
-        }
+        Parent parent = parentRepository.findById(etudiant.getParent().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Parent introuvable — créez d'abord le parent"));
 
+        etudiant.setParent(parent);
+
+        if (etudiant.getPassword() == null || etudiant.getPassword().isBlank()) {
+            throw new IllegalArgumentException("Le mot de passe est obligatoire");
+        }
         String rawPassword = etudiant.getPassword();
         etudiant.setPassword(passwordEncoder.encode(rawPassword));
         etudiant.setRole(Role.ETUDIANT);
@@ -64,7 +67,7 @@ public class EtudiantService {
         etudiant.setMatricule(matricule);
 
         Etudiant saved = etudiantRepository.save(etudiant);
-        
+
         if (etudiant.getEmail() != null && !etudiant.getEmail().isBlank()) {
             try {
                 envoyerMailCreation(saved, rawPassword);

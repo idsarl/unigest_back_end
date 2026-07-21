@@ -13,8 +13,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import gestion.scolaire.dto.EmploiDuTempsAvecSeance;
 import gestion.scolaire.model.EmploiDuTemps;
 import gestion.scolaire.service.EmploiDuTempsService;
 import lombok.RequiredArgsConstructor;
@@ -64,15 +66,44 @@ public class EmploiDuTempsController {
         return ResponseEntity.ok(service.getByClasse(classeId));
     }
 
+    @GetMapping("/enseignant/{enseignantId}/date")
+    public ResponseEntity<List<EmploiDuTemps>> getByEnseignantAndDate(
+            @PathVariable Long enseignantId,
+            @RequestParam LocalDate date) {
+        return ResponseEntity.ok(service.getByEnseignantAndDate(enseignantId, date));
+    }
+
+    @GetMapping("/enseignant/{enseignantId}/date/avec-seances")
+    public ResponseEntity<List<EmploiDuTempsAvecSeance>> getByEnseignantAndDateAvecSeances(
+            @PathVariable Long enseignantId,
+            @RequestParam LocalDate date) {
+        return ResponseEntity.ok(service.getByEnseignantAndDateAvecSeances(enseignantId, date));
+    }
+
     @GetMapping("/export/pdf/{classeId}")
     public ResponseEntity<byte[]> exportPdf(@PathVariable Long classeId) {
-
         byte[] pdf = service.exportPdf(classeId);
-
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=emploi.pdf")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"emploi-du-temps.pdf\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
+    }
+
+    @GetMapping("/export/excel/{classeId}")
+    public ResponseEntity<byte[]> exportExcel(@PathVariable Long classeId) {
+        byte[] excel = service.exportExcel(classeId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"emploi-du-temps.xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(excel);
+    }
+
+    @GetMapping("/export/word/{classeId}")
+    public ResponseEntity<byte[]> exportWord(@PathVariable Long classeId) {
+        byte[] word = service.exportWord(classeId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"emploi-du-temps.docx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                .body(word);
     }
 }

@@ -85,7 +85,7 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
                             SELECT AVG(n.valeur)
                             FROM Note n
                             WHERE n.affectation.enseignant.id = :enseignantId
-                            AND n.matiere.nom = :matiereNom
+                            AND LOWER(TRIM(n.matiere.nom)) = LOWER(TRIM(:matiereNom))
                         """)
     Double findAverageByAffectationEnseignantIdAndMatiereNom(
                     @Param("enseignantId") Long enseignantId,
@@ -95,10 +95,22 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
                             SELECT n.affectation.classe.id, AVG(n.valeur)
                             FROM Note n
                             WHERE n.affectation.enseignant.id = :enseignantId
-                            AND n.matiere.nom = :matiereNom
+                            AND LOWER(TRIM(n.matiere.nom)) = LOWER(TRIM(:matiereNom))
                             GROUP BY n.affectation.classe.id
                         """)
     List<Object[]> findAverageByAffectationEnseignantIdAndMatiereNomGroupByClasse(
                     @Param("enseignantId") Long enseignantId,
                     @Param("matiereNom") String matiereNom);
+
+    @Query("""
+            SELECT n FROM Note n
+            WHERE n.affectation.enseignant.id = :enseignantId
+            AND LOWER(TRIM(n.matiere.nom)) = LOWER(TRIM(:matiereNom))
+            AND n.affectation.classe.id = :classeId
+           """)
+    List<Note> findByEnseignantMatiereClasse(
+            @Param("enseignantId") Long enseignantId,
+            @Param("matiereNom") String matiereNom,
+            @Param("classeId") Long classeId
+    );
 }

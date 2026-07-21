@@ -29,17 +29,19 @@ public interface AppelRepository extends JpaRepository<Appel, Long> {
 
     List<Appel> findBySeanceAnneeScolaireId(Long anneeId);
 
-     List<Appel> findByEtudiantIdAndSeanceAnneeScolaireIdAndStatut(
-            Long etudiantId,
-            Long anneeId,
-            StatutPresence statut
-    );
+    List<Appel> findByEtudiantIdAndSeanceAnneeScolaireId(Long etudiantId, Long anneeId);
 
     @Query("SELECT count(a) FROM Appel a WHERE a.seance.affectation.enseignant.id = :enseignantId AND a.seance.date = :date AND a.statut = :statut")
     long countBySeanceAffectationEnseignantIdAndSeanceDateAndStatut(
             @Param("enseignantId") Long enseignantId,
             @Param("date") LocalDate date,
             @Param("statut") StatutPresence statut
+    );
+
+    @Query("SELECT a FROM Appel a WHERE a.seance.affectation.classe.id = :classeId AND a.seance.anneeScolaire.id = :anneeId ORDER BY a.seance.date DESC, a.etudiant.nom ASC")
+    List<Appel> findByClasseIdAndAnneeId(
+            @Param("classeId") Long classeId,
+            @Param("anneeId") Long anneeId
     );
 
     @Query("SELECT count(a) FROM Appel a WHERE a.seance.affectation.classe.id = :classeId AND a.seance.anneeScolaire.active = true AND a.statut = :statut")

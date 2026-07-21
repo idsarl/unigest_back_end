@@ -23,9 +23,12 @@ public class SeanceController {
         @Autowired
         private SeanceService seanceService;
 
+        @Autowired
+        private gestion.scolaire.service.SeanceScheduler seanceScheduler;
+
         @Operation(summary = "Démarrer une séance", description = "Crée une nouvelle séance pour une affectation")
         @PostMapping("/demarrer")
-        public ResponseEntity<Seance> demarrerSeance(
+        public ResponseEntity<gestion.scolaire.dto.SeanceDTO> demarrerSeance(
                         @Parameter(description = "ID de l'affectation") @RequestParam Long affectationId,
                         @RequestParam String matiere) {
 
@@ -35,11 +38,25 @@ public class SeanceController {
 
         @Operation(summary = "Terminer une séance")
         @PutMapping("/{seanceId}/terminer")
-        public ResponseEntity<Seance> terminerSeance(
+        public ResponseEntity<gestion.scolaire.dto.SeanceDTO> terminerSeance(
                         @PathVariable Long seanceId) {
 
                 return ResponseEntity.ok(
                                 seanceService.terminerSeance(seanceId));
+        }
+
+        @Operation(summary = "Démarrer une séance par ID (mise à jour optimiste)")
+        @PatchMapping("/{seanceId}/demarrer")
+        public ResponseEntity<gestion.scolaire.dto.SeanceDTO> demarrerSeanceById(
+                        @PathVariable Long seanceId) {
+                return ResponseEntity.ok(seanceService.demarrerSeanceById(seanceId));
+        }
+
+        @Operation(summary = "Arrêter une séance (alias PATCH pour le frontend)")
+        @PatchMapping("/{seanceId}/arreter")
+        public ResponseEntity<gestion.scolaire.dto.SeanceDTO> arreterSeance(
+                        @PathVariable Long seanceId) {
+                return ResponseEntity.ok(seanceService.terminerSeance(seanceId));
         }
 
         @GetMapping("/jour")
@@ -71,6 +88,7 @@ public class SeanceController {
                 if (moyenne.containsKey("message")) {
                         return ResponseEntity.noContent().build();
                 }
+
                 return ResponseEntity.ok(moyenne);
         }
 
@@ -128,16 +146,21 @@ public class SeanceController {
                                 seanceService.getSeances());
         }
 
-        
+
+        @Operation(summary = "Générer manuellement les séances du jour")
+        @PostMapping("/generer-jour")
+        public ResponseEntity<String> genererSeancesDuJour() {
+                seanceScheduler.genererSeancesDuJour();
+                return ResponseEntity.ok("Génération des séances terminée !");
+        }
 
         @Operation(summary = "Récupérer le temps restant avant la prochaine séance du jour pour un enseignant")
         @GetMapping("/enseignant/{enseignantId}/prochaine")
         public ResponseEntity<Map<String, Object>> getTempsAvantProchaineSeanceParEnseignant(
-                        @PathVariable Long enseignantId) {
-                Map<String, Object> prochaine = seanceService.getTempsAvantProchaineSeanceParEnseignant(enseignantId);
-                if (prochaine.containsKey("message")) {
-                        return ResponseEntity.noContent().build();
-                }
+                        @PathVariable Long enseignantId,
+                        @RequestParam(required = false) String date,
+                        @RequestParam(required = false) String time) {
+                Map<String, Object> prochaine = seanceService.getTempsAvantProchaineSeanceParEnseignant(enseignantId, date, time);
                 return ResponseEntity.ok(prochaine);
         }
 

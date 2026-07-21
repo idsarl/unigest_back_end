@@ -1,5 +1,8 @@
 HELP.md
 target/
+node_modules/
+package.json
+package-lock.json
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -31,8 +34,12 @@ build/
 
 ### VS Code ###
 .vscode/
+<<<<<<< HEAD
 
 =======
+=======
+.DS_Store
+>>>>>>> e56ca0ebf0a881fed2a1ecaa720da392b71c90a8
 
 ### Scripts de génération de données ###
 add_seances.js
