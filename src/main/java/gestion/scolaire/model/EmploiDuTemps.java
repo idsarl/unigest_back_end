@@ -21,10 +21,19 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Index;
 import lombok.Data;
 
 @Data
 @Entity
+@Table(
+    name = "emploi_du_temps",
+    indexes = {
+        @Index(name = "idx_edt_enseignant_annee", columnList = "enseignant_id, annee_scolaire_id"),
+        @Index(name = "idx_edt_classe", columnList = "classe_id")
+    }
+)
 public class EmploiDuTemps {
 
     @Id

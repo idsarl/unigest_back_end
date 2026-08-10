@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import gestion.scolaire.model.Enseignant;
 import gestion.scolaire.model.Role;
 import gestion.scolaire.repository.EnseignantRepository;
+import gestion.scolaire.repository.UtilisateurRepository;
 
 @Service
 public class EnseignantService {
@@ -20,24 +21,35 @@ public class EnseignantService {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private EmailService emailService;
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
 
     // Créer
     public Enseignant creerEnseignant(Enseignant enseignant) {
 
         if (enseignant.getEmail() != null && !enseignant.getEmail().isBlank()
-                && enseignantRepository.existsByEmail(enseignant.getEmail())) {
-            throw new RuntimeException("Un enseignant avec cet email existe déjà");
+                && utilisateurRepository.existsByEmail(enseignant.getEmail())) {
+            throw new IllegalArgumentException("Cet email est déjà utilisé par un autre compte");
+        }
+        if (enseignant.getTelephone() != null && !enseignant.getTelephone().isBlank()
+                && utilisateurRepository.existsByTelephone(enseignant.getTelephone())) {
+            throw new IllegalArgumentException("Ce numéro de téléphone est déjà utilisé par un autre compte");
         }
 
         String encodedPassword = passwordEncoder.encode("123456");
         enseignant.setPassword(encodedPassword);
         enseignant.setRole(Role.ENSEIGNANT);
         enseignant.setActif(true);
-        
+
         Enseignant saved = enseignantRepository.save(enseignant);
 
     if (saved.getEmail() != null && !saved.getEmail().isBlank()) {
-        envoyerMailCreation(saved);
+        try {
+            envoyerMailCreation(saved);
+        } catch (Exception ex) {
+            // Ne pas bloquer la creation du compte si l'envoi de mail echoue
+            System.err.println("Erreur d'envoi de mail à l'enseignant : " + ex.getMessage());
+        }
     }
 
     return saved;
@@ -77,8 +89,12 @@ public class EnseignantService {
             enseignant.setPassword(encodedPassword);
         }
         if (data.getEmail() != null && !data.getEmail().isBlank()
-                && enseignantRepository.existsByEmailAndIdNot(data.getEmail(), id)) {
-            throw new RuntimeException("Un enseignant avec cet email existe déjà");
+                && utilisateurRepository.existsByEmailAndIdNot(data.getEmail(), id)) {
+            throw new IllegalArgumentException("Cet email est déjà utilisé par un autre compte");
+        }
+        if (data.getTelephone() != null && !data.getTelephone().isBlank()
+                && utilisateurRepository.existsByTelephoneAndIdNot(data.getTelephone(), id)) {
+            throw new IllegalArgumentException("Ce numéro de téléphone est déjà utilisé par un autre compte");
         }
         enseignant.setNom(data.getNom());
         enseignant.setPrenom(data.getPrenom());

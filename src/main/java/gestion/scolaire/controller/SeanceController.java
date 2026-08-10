@@ -45,6 +45,20 @@ public class SeanceController {
                                 seanceService.terminerSeance(seanceId));
         }
 
+        @Operation(summary = "Démarrer une séance par ID (mise à jour optimiste)")
+        @PatchMapping("/{seanceId}/demarrer")
+        public ResponseEntity<gestion.scolaire.dto.SeanceDTO> demarrerSeanceById(
+                        @PathVariable Long seanceId) {
+                return ResponseEntity.ok(seanceService.demarrerSeanceById(seanceId));
+        }
+
+        @Operation(summary = "Arrêter une séance (alias PATCH pour le frontend)")
+        @PatchMapping("/{seanceId}/arreter")
+        public ResponseEntity<gestion.scolaire.dto.SeanceDTO> arreterSeance(
+                        @PathVariable Long seanceId) {
+                return ResponseEntity.ok(seanceService.terminerSeance(seanceId));
+        }
+
         @GetMapping("/jour")
         public List<SeanceDTO> getSeancesDuJour() {
                 return seanceService.getSeancesDuJour();
@@ -71,6 +85,10 @@ public class SeanceController {
         public ResponseEntity<Map<String, Object>> getMoyenneMatiereEnCoursParEnseignant(
                         @PathVariable Long enseignantId) {
                 Map<String, Object> moyenne = seanceService.getMoyenneMatiereEnCoursParEnseignant(enseignantId);
+                if (moyenne.containsKey("message")) {
+                        return ResponseEntity.noContent().build();
+                }
+
                 return ResponseEntity.ok(moyenne);
         }
 
@@ -127,6 +145,7 @@ public class SeanceController {
                 return ResponseEntity.ok(
                                 seanceService.getSeances());
         }
+
 
         @Operation(summary = "Générer manuellement les séances du jour")
         @PostMapping("/generer-jour")

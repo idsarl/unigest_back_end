@@ -4,10 +4,13 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import gestion.scolaire.model.Parent;
 import gestion.scolaire.service.ParentService;
+import gestion.scolaire.util.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -53,9 +56,19 @@ public ResponseEntity<Void> supprimerParent(@PathVariable Long id){
 
     @Operation(summary = "Récupérer un parent par ID")
     @GetMapping("/{id}")
-    public ResponseEntity<Parent> getParentById(@PathVariable Long id){
+    public ResponseEntity<Parent> getParentById(@PathVariable Long id, Authentication authentication){
 
+        verifierAccesPropreCompte(id, authentication);
         return ResponseEntity.ok(parentService.getParentById(id));
+    }
+
+    // Un PARENT ne peut consulter que sa propre fiche ; ADMIN a acces a toutes les fiches
+    private void verifierAccesPropreCompte(Long parentId, Authentication authentication){
+        if (authentication.getPrincipal() instanceof CustomUserDetails userDetails
+                && userDetails.getRole() == gestion.scolaire.model.Role.PARENT
+                && !userDetails.getId().equals(parentId)) {
+            throw new AccessDeniedException("Vous ne pouvez consulter que votre propre fiche parent");
+        }
     }
 
 

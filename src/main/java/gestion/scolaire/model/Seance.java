@@ -15,6 +15,15 @@ import lombok.Data;
 
 @Data
 @Entity
+@jakarta.persistence.Table(
+    name = "seance",
+    indexes = {
+        @jakarta.persistence.Index(name = "idx_seance_affectation_date", columnList = "affectation_id, date"),
+        @jakarta.persistence.Index(name = "idx_seance_date", columnList = "date"),
+        @jakarta.persistence.Index(name = "idx_seance_statut", columnList = "statut"),
+        @jakarta.persistence.Index(name = "idx_seance_annee", columnList = "annee_scolaire_id")
+    }
+)
 public class Seance {
 
     @Id

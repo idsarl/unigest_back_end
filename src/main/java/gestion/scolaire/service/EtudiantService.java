@@ -17,6 +17,7 @@ import gestion.scolaire.repository.ClasseRepository;
 import gestion.scolaire.repository.EtudiantRepository;
 import gestion.scolaire.repository.InscriptionRepository;
 import gestion.scolaire.repository.ParentRepository;
+import gestion.scolaire.repository.UtilisateurRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import gestion.scolaire.model.Role;
@@ -45,26 +46,36 @@ public class EtudiantService {
     @Autowired
     private InscriptionRepository inscriptionRepository;
 
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
+
+    /**
+     * Verifie que l'email/telephone n'est deja utilise par AUCUN compte,
+     * quel que soit son role (etudiant, parent, enseignant, admin).
+     */
+    private void verifierEmailTelephoneDisponibles(String email, String telephone) {
+        if (email != null && !email.isBlank() && utilisateurRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Cet email est déjà utilisé par un autre compte");
+        }
+        if (telephone != null && !telephone.isBlank() && utilisateurRepository.existsByTelephone(telephone)) {
+            throw new IllegalArgumentException("Ce numéro de téléphone est déjà utilisé par un autre compte");
+        }
+    }
+
     public Etudiant creerEtudiant(Etudiant etudiant) {
-        // if (etudiant.getPassword() == null || etudiant.getPassword().isBlank()) {
-        //     throw new IllegalArgumentException("Le mot de passe de l'étudiant est obligatoire");
-        // }
-        // if ((etudiant.getEmail() == null || etudiant.getEmail().isBlank()) && 
-        //     (etudiant.getTelephone() == null || etudiant.getTelephone().isBlank())) {
-        //     throw new IllegalArgumentException("L'identifiant de connexion (email ou téléphone) est obligatoire");
-        // }
-
-        if (etudiant.getEmail() != null && !etudiant.getEmail().isBlank()
-                && etudiantRepository.existsByEmail(etudiant.getEmail())) {
-            throw new RuntimeException("Un étudiant avec cet email existe déjà");
+        if (etudiant.getParent() == null || etudiant.getParent().getId() == null) {
+            throw new IllegalArgumentException("Le parent doit être créé avant l'étudiant");
         }
-        if (etudiant.getTelephone() != null && !etudiant.getTelephone().isBlank()
-                && etudiantRepository.existsByTelephone(etudiant.getTelephone())) {
-            throw new RuntimeException("Un étudiant avec ce numéro de téléphone existe déjà");
-        }
+        Parent parent = parentRepository.findById(etudiant.getParent().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Parent introuvable — créez d'abord le parent"));
 
-        String encodedPassword = passwordEncoder.encode("123456");
-        etudiant.setPassword(encodedPassword);
+        verifierEmailTelephoneDisponibles(etudiant.getEmail(), etudiant.getTelephone());
+
+        etudiant.setParent(parent);
+
+
+        String rawPassword = "123456"; // Mot de passe par défaut
+        etudiant.setPassword(passwordEncoder.encode(rawPassword));
         etudiant.setRole(Role.ETUDIANT);
         etudiant.setActif(true);
 
@@ -73,10 +84,10 @@ public class EtudiantService {
         etudiant.setMatricule(matricule);
 
         Etudiant saved = etudiantRepository.save(etudiant);
-        
+
         if (etudiant.getEmail() != null && !etudiant.getEmail().isBlank()) {
             try {
-                envoyerMailCreation(saved, "123456");
+                envoyerMailCreation(saved, rawPassword);
             } catch (Exception ex) {
                 // Ne pas bloquer la transaction si l'envoi de mail échoue (ex. pas de config SMTP en dev)
                 System.err.println("Erreur d'envoi de mail à l'étudiant : " + ex.getMessage());
@@ -133,12 +144,12 @@ public class EtudiantService {
         Etudiant e = getEtudiant(id);
 
         if (data.getEmail() != null && !data.getEmail().isBlank()
-                && etudiantRepository.existsByEmailAndIdNot(data.getEmail(), id)) {
-            throw new RuntimeException("Un étudiant avec cet email existe déjà");
+                && utilisateurRepository.existsByEmailAndIdNot(data.getEmail(), id)) {
+            throw new RuntimeException("Cet email est déjà utilisé par un autre compte");
         }
         if (data.getTelephone() != null && !data.getTelephone().isBlank()
-                && etudiantRepository.existsByTelephoneAndIdNot(data.getTelephone(), id)) {
-            throw new RuntimeException("Un étudiant avec ce numéro de téléphone existe déjà");
+                && utilisateurRepository.existsByTelephoneAndIdNot(data.getTelephone(), id)) {
+            throw new RuntimeException("Ce numéro de téléphone est déjà utilisé par un autre compte");
         }
 
         e.setNom(data.getNom());
@@ -197,6 +208,8 @@ public class EtudiantService {
             (etudiant.getTelephone() == null || etudiant.getTelephone().isBlank())) {
             throw new IllegalArgumentException("L'identifiant de connexion (email ou téléphone) est obligatoire");
         }
+
+        verifierEmailTelephoneDisponibles(etudiant.getEmail(), etudiant.getTelephone());
 
         // Récupérer le parent
         Parent parent = parentRepository.findById(parentId)

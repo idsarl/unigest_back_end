@@ -10,6 +10,10 @@ import lombok.Data;
 @Table(
     uniqueConstraints = {
         @UniqueConstraint(columnNames = {"seance_id", "etudiant_id"})
+    },
+    indexes = {
+        @Index(name = "idx_appel_seance", columnList = "seance_id"),
+        @Index(name = "idx_appel_etudiant", columnList = "etudiant_id")
     }
 )
 

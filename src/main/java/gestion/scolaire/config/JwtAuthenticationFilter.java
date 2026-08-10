@@ -72,13 +72,16 @@ protected void doFilterInternal(HttpServletRequest request,
 
             String path = request.getServletPath();
 
-        // Bypass JWT uniquement pour login et Swagger
-        if (path.equals("/api/auth/login")
-                || path.contains("swagger")
-                || path.contains("api-docs")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+
+// Seul /login est public ; /me et les autres routes /api/auth nécessitent le JWT
+if (path.equals("/api/auth/login")
+        || path.startsWith("/api/admins")
+        || path.contains("swagger")
+        || path.contains("api-docs")) {
+
+    filterChain.doFilter(request, response);
+    return;
+}
 
     final String authHeader = request.getHeader("Authorization");
 

@@ -10,6 +10,7 @@ import gestion.scolaire.model.Enseignant;
 import gestion.scolaire.model.Parent;
 import gestion.scolaire.model.Role;
 import gestion.scolaire.repository.ParentRepository;
+import gestion.scolaire.repository.UtilisateurRepository;
 
 @Service
 public class ParentService {
@@ -20,18 +21,28 @@ public class ParentService {
     private EmailService emailService;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
 
     // Créer un parent
     public Parent creerParent(Parent parent) {
-        if (parent.getPassword() == null || parent.getPassword().isBlank()) {
-            throw new IllegalArgumentException("Le mot de passe du parent est obligatoire");
-        }
-        if ((parent.getEmail() == null || parent.getEmail().isBlank()) && 
+        // if (parent.getPassword() == null || parent.getPassword().isBlank()) {
+        //     throw new IllegalArgumentException("Le mot de passe est obligatoire");
+        // }
+        if ((parent.getEmail() == null || parent.getEmail().isBlank()) &&
             (parent.getTelephone() == null || parent.getTelephone().isBlank())) {
             throw new IllegalArgumentException("L'identifiant de connexion (email ou téléphone) est obligatoire");
         }
+        if (parent.getEmail() != null && !parent.getEmail().isBlank()
+                && utilisateurRepository.existsByEmail(parent.getEmail())) {
+            throw new IllegalArgumentException("Cet email est déjà utilisé par un autre compte");
+        }
+        if (parent.getTelephone() != null && !parent.getTelephone().isBlank()
+                && utilisateurRepository.existsByTelephone(parent.getTelephone())) {
+            throw new IllegalArgumentException("Ce numéro de téléphone est déjà utilisé par un autre compte");
+        }
 
-        String rawPassword = parent.getPassword();
+        String rawPassword = "123456";
         String encodedPassword = passwordEncoder.encode(rawPassword);
 
         parent.setRole(Role.PARENT);
@@ -44,7 +55,12 @@ public class ParentService {
 
         Parent saved = parentRepository.save(parent);
         if (parent.getEmail() != null && !parent.getEmail().isBlank()) {
-            envoyerMailCreation(saved, rawPassword);
+            try {
+                envoyerMailCreation(saved, rawPassword);
+            } catch (Exception ex) {
+                // Ne pas bloquer la creation du compte si l'envoi de mail echoue
+                System.err.println("Erreur d'envoi de mail au parent : " + ex.getMessage());
+            }
         }
 
         return saved;
@@ -76,6 +92,15 @@ public class ParentService {
 
         Parent parent = parentRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Parent introuvable"));
+
+        if (data.getEmail() != null && !data.getEmail().isBlank()
+                && utilisateurRepository.existsByEmailAndIdNot(data.getEmail(), id)) {
+            throw new IllegalArgumentException("Cet email est déjà utilisé par un autre compte");
+        }
+        if (data.getTelephone() != null && !data.getTelephone().isBlank()
+                && utilisateurRepository.existsByTelephoneAndIdNot(data.getTelephone(), id)) {
+            throw new IllegalArgumentException("Ce numéro de téléphone est déjà utilisé par un autre compte");
+        }
 
         parent.setNom(data.getNom());
         parent.setPrenom(data.getPrenom());

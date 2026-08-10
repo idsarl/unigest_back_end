@@ -1,9 +1,6 @@
 package gestion.scolaire.util;
 
-import java.util.Collections;
-
 import org.springframework.beans.factory.annotation.*;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -51,11 +48,10 @@ public class CustomUserDetailService implements UserDetailsService {
         );
     }
 
-    return new org.springframework.security.core.userdetails.User(
+    return new CustomUserDetails(
+            user.getId(),
             principal,
             user.getPassword(),
-            Collections.singletonList(
-                    new SimpleGrantedAuthority(user.getRole().name())
-            )
+            user.getRole()
     );
 }}

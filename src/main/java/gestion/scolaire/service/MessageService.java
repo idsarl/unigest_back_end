@@ -65,7 +65,6 @@ public class MessageService {
             byContact.put(contact.getId(), dto);
         }
 
-
         return byContact.values().stream()
                 .sorted(Comparator.comparing(
                         ConversationDTO::getDateEnvoi,
@@ -87,7 +86,6 @@ public class MessageService {
         System.out.println("=== MessageService.sendMessage ===");
         System.out.println("ExpediteurId: " + expediteurId);
         System.out.println("DestinataireId: " + destinataireId);
-
         Utilisateur expediteur = utilisateurRepository.findById(expediteurId)
                 .orElseThrow(() -> new RuntimeException("Expéditeur introuvable"));
         Utilisateur destinataire = utilisateurRepository.findById(destinataireId)
@@ -127,7 +125,6 @@ public class MessageService {
             saved = messageRepository.save(saved);
             System.out.println("Message with files saved, files count: " + saved.getFichiers().size());
         }
-
         MessageDTO dtoDestinataire = toDto(saved, destinataireId);
         messagingTemplate.convertAndSend(
                 "/topic/messages/" + destinataireId.toString(),
@@ -138,12 +135,10 @@ public class MessageService {
     }
 
 
-
     private MessageDTO toDto(Message message, Long currentUserId) {
         System.out.println("=== MessageService.toDto ===");
         System.out.println("Message ID: " + message.getId());
         System.out.println("Files count: " + (message.getFichiers() != null ? message.getFichiers().size() : 0));
-
         MessageDTO dto = new MessageDTO();
         dto.setId(message.getId());
         dto.setExpediteurId(message.getExpediteur().getId());
@@ -151,7 +146,6 @@ public class MessageService {
         dto.setContenu(message.getContenu());
         dto.setDateEnvoi(message.getDateEnvoi());
         dto.setMine(message.getExpediteur().getId().equals(currentUserId));
-
         if (message.getFichiers() != null) {
             List<String> fileUrls = new ArrayList<>();
             for (Medias media : message.getFichiers()) {
@@ -163,7 +157,6 @@ public class MessageService {
             System.out.println("  Setting " + fileUrls.size() + " file URLs in DTO");
             dto.setFichiers(fileUrls);
         }
-
         return dto;
     }
 }

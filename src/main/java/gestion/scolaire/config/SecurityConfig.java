@@ -69,6 +69,9 @@ public class SecurityConfig {
                         // ADMIN only: gestion des comptes admin (n'est plus public)
                         .requestMatchers("/api/admins/**").hasAuthority("ADMIN")
 
+                        // ADMIN only: diagnostic de la configuration SMTP
+                        .requestMatchers("/api/mail-test/**").hasAuthority("ADMIN")
+
                         // ADMIN only: paramètres école et seuils d'appréciation
                         .requestMatchers("/api/parametres/**").hasAuthority("ADMIN")
 
@@ -76,6 +79,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/paiements/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers("/api/depenses/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers("/api/categorie-depense/**").hasAnyAuthority("ADMIN", "COMPTABLE")
+
+                        // Bulletins : lecture ouverte au PARENT (bulletins de ses enfants) et a l'ETUDIANT (les siens),
+                        // mutations reservees a ADMIN/COMPTABLE
+                        .requestMatchers(HttpMethod.GET, "/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE", "PARENT", "ETUDIANT")
                         .requestMatchers("/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
 
                         // ADMIN only: mutations sensibles sur les donnees de base
@@ -94,9 +101,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/inscriptions/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/inscriptions/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/inscriptions/**").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/inscriptions/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE")
+                        .requestMatchers(HttpMethod.GET, "/api/inscriptions/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT", "ETUDIANT")
+
+                        // Etudiants : un ETUDIANT peut consulter sa propre fiche (/api/etudiants/{id}) ;
+                        // le reste (liste, recherche par classe/matricule, creation/edition/suppression) reste ADMIN
+                        .requestMatchers(HttpMethod.GET, "/api/etudiants/*").hasAnyAuthority("ADMIN", "ETUDIANT")
                         .requestMatchers("/api/etudiants/**").hasAuthority("ADMIN")
+
+                        // Parents : chaque parent peut consulter sa propre fiche ; le reste (creation/edition/suppression/liste) reste ADMIN
+                        .requestMatchers(HttpMethod.GET, "/api/parents/**").hasAnyAuthority("ADMIN", "PARENT")
                         .requestMatchers("/api/parents/**").hasAuthority("ADMIN")
+
                         .requestMatchers("/api/annees-scolaires/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/filieres/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/niveaux/**").hasAuthority("ADMIN")
@@ -104,8 +119,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/emplois-du-temps/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/emplois-du-temps/**").hasAuthority("ADMIN")
 
+                        // Consultation (lecture seule) ouverte au PARENT et a l'ETUDIANT : emploi du temps, seances,
+                        // notes, appels/absences, et la liste des enfants rattaches a un compte parent
+                        .requestMatchers(HttpMethod.GET, "/api/emplois-du-temps/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/seances/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/notes/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/appels/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/utilisateurs/parent/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "PARENT")
+
                         // ADMIN + ENSEIGNANT: tout le reste authentifie
-                        // (inclut GET affectations, GET classes, GET emplois, seances, appels, notes)
+                        // (inclut GET affectations, GET classes)
                         .anyRequest().hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE")
                 )
                 .addFilterBefore(

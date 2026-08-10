@@ -81,7 +81,27 @@ public class SeanceService {
         return convertToDTO(seanceRepository.save(seance));
     }
 
-    // 2️⃣ Terminer une séance
+    // 2️⃣ Démarrer une séance par ID (pour les boutons du dashboard)
+    public SeanceDTO demarrerSeanceById(Long seanceId) {
+        Seance seance = seanceRepository.findById(seanceId)
+                .orElseThrow(() -> new RuntimeException("Séance introuvable"));
+
+        if (seance.getStatut() == StatutSeance.TERMINEE) {
+            throw new RuntimeException("Cette séance est déjà terminée");
+        }
+        if (seance.getStatut() == StatutSeance.EN_COURS) {
+            return convertToDTO(seance);
+        }
+
+        seance.setStatut(StatutSeance.EN_COURS);
+        if (seance.getHeureDebut() == null) {
+            seance.setHeureDebut(LocalTime.now());
+        }
+        seance.setDateModification(LocalDateTime.now());
+        return convertToDTO(seanceRepository.save(seance));
+    }
+
+    // 2️⃣b Terminer une séance
     public SeanceDTO terminerSeance(Long seanceId) {
         Seance seance = seanceRepository.findById(seanceId)
                 .orElseThrow(() -> new RuntimeException("Séance introuvable"));

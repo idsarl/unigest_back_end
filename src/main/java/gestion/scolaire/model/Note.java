@@ -26,6 +26,11 @@ import lombok.Data;
                                 "date_evaluation"
                         }
                 )
+        },
+        indexes = {
+                @Index(name = "idx_note_etudiant_annee", columnList = "etudiant_id, annee_scolaire_id"),
+                @Index(name = "idx_note_affectation", columnList = "affectation_id"),
+                @Index(name = "idx_note_matiere", columnList = "matiere_id")
         }
 )
 public class Note {

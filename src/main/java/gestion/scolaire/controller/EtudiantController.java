@@ -5,12 +5,16 @@ import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import gestion.scolaire.dto.InscriptionEtudiantRequest;
 import gestion.scolaire.model.Etudiant;
+import gestion.scolaire.model.Role;
 import gestion.scolaire.service.DossierEtudiantPdfService;
 import gestion.scolaire.service.EtudiantService;
+import gestion.scolaire.util.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -39,7 +43,12 @@ public class EtudiantController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Etudiant> getEtudiant(@PathVariable Long id) {
+    public ResponseEntity<Etudiant> getEtudiant(@PathVariable Long id, Authentication authentication) {
+        if (authentication.getPrincipal() instanceof CustomUserDetails userDetails
+                && userDetails.getRole() == Role.ETUDIANT
+                && !userDetails.getId().equals(id)) {
+            throw new AccessDeniedException("Vous ne pouvez consulter que votre propre fiche");
+        }
         return ResponseEntity.ok(etudiantService.getEtudiant(id));
     }
 

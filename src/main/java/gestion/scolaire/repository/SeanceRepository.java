@@ -42,4 +42,16 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             @Param("statut") StatutSeance statut,
             @Param("date") LocalDate date,
             @Param("time") LocalTime time);
+
+    // ── Filtrés par année scolaire ────────────────────────────────────────────
+    // List<Seance> findByAnneeScolaireId(Long anneeId);
+
+    // List<Seance> findByStatutAndAnneeScolaireId(StatutSeance statut, Long anneeId);
+
+    // ── Compteurs pour dashboard enseignant ───────────────────────────────────
+    @Query("SELECT COUNT(s) FROM Seance s WHERE s.affectation.enseignant.id = :enseignantId AND s.anneeScolaire.id = :anneeId")
+    long countByEnseignantAndAnnee(@Param("enseignantId") Long enseignantId, @Param("anneeId") Long anneeId);
+
+    @Query("SELECT COUNT(s) FROM Seance s WHERE s.affectation.enseignant.id = :enseignantId AND s.anneeScolaire.id = :anneeId AND s.statut = :statut")
+    long countByEnseignantAndAnneeAndStatut(@Param("enseignantId") Long enseignantId, @Param("anneeId") Long anneeId, @Param("statut") StatutSeance statut);
 }

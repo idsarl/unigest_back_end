@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.util.*;
 
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +19,15 @@ import gestion.scolaire.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Jeu de données de démonstration, réservé aux environnements de développement.
+ * Désactivé en production via le profil Spring ("prod") pour éviter de créer
+ * des comptes avec des identifiants prévisibles (admin@unigest.com, etc.) sur une vraie base.
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
+@Profile("!prod")
 public class DatabaseSeeder implements CommandLineRunner {
 
     private final UtilisateurRepository utilisateurRepository;
@@ -667,5 +674,73 @@ public class DatabaseSeeder implements CommandLineRunner {
             log.info("Seeding de la base de données terminé avec succès (Jeu de données 2) !");
             log.info("Identifiants Parent de test: parent2@unigest.com / password ou Téléphone: 76432109 / password");
         }
+
+        // === JEU DE DONNÉES 3 ===
+        {
+            // Parent créé EN PREMIER (obligatoire avant l'étudiant)
+            Parent parent3 = new Parent();
+            parent3.setNom("Ba");
+            parent3.setPrenom("Amadou");
+            parent3.setEmail("parent3@unigest.com");
+            parent3.setTelephone("775000001");
+            parent3.setPassword(encodedPassword);
+            parent3.setRole(Role.PARENT);
+            parent3.setActif(true);
+            parent3.setAdresse("Dakar Médina");
+            parent3 = parentRepository.save(parent3);
+
+            // Etudiant créé APRÈS le parent et lié à lui
+            Etudiant etu3 = new Etudiant();
+            etu3.setNom("Ba");
+            etu3.setPrenom("Ibrahima");
+            etu3.setEmail("etudiant3@unigest.com");
+            etu3.setTelephone("775000002");
+            etu3.setPassword(encodedPassword);
+            etu3.setRole(Role.ETUDIANT);
+            etu3.setActif(true);
+            etu3.setMatricule("MAT003");
+            etu3.setDateNaissance(LocalDate.of(2001, 3, 20));
+            etu3.setParent(parent3);
+            etudiantRepository.save(etu3);
+
+            log.info("Seeding terminé (Jeu de données 3) !");
+            log.info("Identifiants: parent3@unigest.com / 123456 | etudiant3@unigest.com / 123456");
+        }
     }
 }
+
+
+
+
+
+// @Component
+// @Order(1)
+// @RequiredArgsConstructor
+// @Slf4j
+// public class DatabaseSeeder implements ApplicationRunner {
+
+//     private final UtilisateurRepository utilisateurRepository;
+//     private final ResourceLoader resourceLoader;
+//     private final DataSource dataSource;
+
+//     @Override
+//     public void run(ApplicationArguments args) throws Exception {
+//         if (utilisateurRepository.count() > 0) {
+//             log.info("Base déjà initialisée ({} utilisateur(s)), skip data_insert.sql", utilisateurRepository.count());
+//             return;
+//         }
+
+//         Resource script = resourceLoader.getResource("classpath:data_insert.sql");
+//         if (!script.exists()) {
+//             log.info("Fichier data_insert.sql non trouvé, skip l'initialisation des données de test");
+//             return;
+//         }
+
+//         ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
+//         populator.addScript(script);
+//         populator.setSeparator(";");
+//         populator.execute(dataSource);
+
+//         log.info("Données de test chargées depuis data_insert.sql");
+//     }
+// }
