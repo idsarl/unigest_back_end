@@ -27,7 +27,6 @@ public class CustomUserDetailService implements UserDetailsService {
                     new UsernameNotFoundException("Utilisateur introuvable")
             );
 
-    // 🔒 Sécurisation ABSOLUE
     String principal = null;
 
     if (user.getEmail() != null && !user.getEmail().isBlank()) {
