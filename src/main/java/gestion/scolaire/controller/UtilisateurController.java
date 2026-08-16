@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,6 +12,7 @@ import gestion.scolaire.model.Affectation;
 import gestion.scolaire.model.Etudiant;
 import gestion.scolaire.model.Role;
 import gestion.scolaire.model.Utilisateur;
+import gestion.scolaire.security.AccessGuard;
 import gestion.scolaire.service.UtilisateurService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,6 +25,9 @@ public class UtilisateurController {
 
     @Autowired
     private UtilisateurService utilisateurService;
+
+    @Autowired
+    private AccessGuard accessGuard;
 
 
     @Operation(summary = "Ajouter un utilisateur")
@@ -97,7 +102,9 @@ public class UtilisateurController {
 
     @Operation(summary = "Récupérer les enfants d'un parent")
     @GetMapping("/parent/{parentId}/enfants")
-    public ResponseEntity<List<Etudiant>> getEnfants(@PathVariable Long parentId){
+    public ResponseEntity<List<Etudiant>> getEnfants(@PathVariable Long parentId, Authentication authentication){
+
+        accessGuard.checkParentAccess(authentication, parentId);
 
         return ResponseEntity.ok(
                 utilisateurService.getEnfants(parentId)

@@ -33,4 +33,10 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
     List<Affectation> findByClasseIdAndAnneeScolaireId(Long classeId, Long anneeId);
 
     long countByEnseignantIdAndAnneeScolaireId(Long enseignantId, Long anneeId);
+    
+    boolean existsByEnseignantIdAndClasseIdAndAnneeScolaireId(
+            Long enseignantId, Long classeId, Long anneeScolaireId);
+
+    boolean existsByEnseignantIdAndClasseIdAndAnneeScolaireIdAndIdNot(
+            Long enseignantId, Long classeId, Long anneeScolaireId, Long id);
 }

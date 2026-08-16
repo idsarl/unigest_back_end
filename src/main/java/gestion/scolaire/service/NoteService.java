@@ -8,10 +8,12 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import gestion.scolaire.dto.NoteBatchRequest;
+import gestion.scolaire.event.NoteChangedEvent;
 import gestion.scolaire.model.Affectation;
 import gestion.scolaire.model.AnneeScolaire;
 import gestion.scolaire.model.ClasseMatiere;
@@ -38,6 +40,7 @@ public class NoteService {
         private final MatiereRepository matiereRepository;
         private final ClasseMatiereRepository classeMatiereRepository;
         private final AnneeScolaireService anneeScolaireService;
+        private final ApplicationEventPublisher eventPublisher;
 
         /**
          * Ajouter une note 
@@ -68,19 +71,19 @@ public class NoteService {
 
                 AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
 
-                // boolean existe = noteRepository
-                //                 .existsByEtudiantIdAndAffectationIdAndAnneeScolaireIdAndMatiereIdAndPeriodeAndTypeAndTypePeriode(
-                //                                 etudiantId,
-                //                                 affectationId,
-                //                                 anneeActive.getId(),
-                //                                 matiereId,
-                //                                 periode,
-                //                                 type,
-                //                                 typePeriode);
+                boolean existe = noteRepository
+                                .existsByEtudiantIdAndAffectationIdAndAnneeScolaireIdAndMatiereIdAndPeriodeAndTypeAndTypePeriode(
+                                                etudiantId,
+                                                affectationId,
+                                                anneeActive.getId(),
+                                                matiereId,
+                                                periode,
+                                                type,
+                                                typePeriode);
 
-                // if (existe) {
-                //         throw new RuntimeException("Cette note existe déjà pour cet étudiant");
-                // }
+                if (existe) {
+                        throw new RuntimeException("Cette note existe déjà pour cet étudiant dans cette période");
+                }
 
                 ClasseMatiere classeMatiere = classeMatiereRepository
                                 .findByClasseIdAndMatiereId(
@@ -107,7 +110,9 @@ public class NoteService {
                         note.setDateEvaluation(LocalDate.now());
                 }
 
-                return noteRepository.save(note);
+                Note saved = noteRepository.save(note);
+                eventPublisher.publishEvent(new NoteChangedEvent(etudiantId, periode, typePeriode));
+                return saved;
         }
 
         /**
@@ -153,7 +158,10 @@ public class NoteService {
                 note.setValeur(valeur);
                 note.setType(type);
 
-                return noteRepository.save(note);
+                Note saved = noteRepository.save(note);
+                eventPublisher.publishEvent(
+                                new NoteChangedEvent(saved.getEtudiant().getId(), saved.getPeriode(), saved.getTypePeriode()));
+                return saved;
         }
 
         /**
@@ -162,7 +170,12 @@ public class NoteService {
         @Transactional
         public void supprimerNote(Long noteId) {
                 Note note = getNoteById(noteId);
+                Long etudiantId = note.getEtudiant().getId();
+                Integer periode = note.getPeriode();
+                TypePeriode typePeriode = note.getTypePeriode();
+
                 noteRepository.delete(note);
+                eventPublisher.publishEvent(new NoteChangedEvent(etudiantId, periode, typePeriode));
         }
 
         /**

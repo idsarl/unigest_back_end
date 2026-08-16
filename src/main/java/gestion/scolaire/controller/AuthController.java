@@ -56,16 +56,6 @@ public class AuthController {
                         loginRequest.getLogin(), loginRequest.getLogin()
                 ).orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
-        // Vérification des rôles autorisés à se connecter via mobile
-        if (user.getRole() != Role.ADMIN
-                && user.getRole() != Role.ENSEIGNANT
-                && user.getRole() != Role.PARENT
-                && user.getRole() != Role.ETUDIANT
-                && user.getRole() != Role.COMPTABLE) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("message", "Accès non autorisé pour ce rôle"));
-        }
-
         Map<String, Object> authData = new HashMap<>();
         authData.put("token", jwtUtil.generateToken(user));
         authData.put("type", "Bearer");        
@@ -74,11 +64,17 @@ public class AuthController {
         authData.put("nom", user.getNom());
         authData.put("prenom", user.getPrenom());
         authData.put("role", user.getRole().name());
+        // Identifiant commun à tous les rôles, utilisé notamment par l'espace parent.
+        authData.put("id", user.getId());
 
         if (user.getRole() == Role.ENSEIGNANT) {
             authData.put("enseignantId", user.getId());
         } else if (user.getRole() == Role.ETUDIANT) {
             authData.put("etudiantId", user.getId());
+        }
+
+        if (user.getRole() == Role.PARENT) {
+            authData.put("parentId", user.getId());
         }
 
         return ResponseEntity.ok(authData);

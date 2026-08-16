@@ -4,9 +4,11 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import gestion.scolaire.event.NoteChangedEvent;
 import gestion.scolaire.model.*;
 import gestion.scolaire.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +60,22 @@ public class BulletinService {
         bulletinRepository.flush();
         recalculerRangs(classe.getId(), anneeActive.getId(), periode, typePeriode);
         return bulletinRepository.findById(saved.getId()).orElse(saved);
+    }
+
+    /**
+     * Régénère automatiquement le bulletin d'un étudiant si un bulletin
+     * existe déjà pour la période concernée par la note modifiée. Ne fait
+     * rien si aucun bulletin n'a encore été généré pour cette période
+     * (cas normal en cours de trimestre, avant la génération officielle).
+     */
+    @EventListener
+    public void onNoteChanged(NoteChangedEvent event) {
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        bulletinRepository
+                .findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
+                        event.etudiantId(), anneeActive.getId(), event.periode(), event.typePeriode())
+                .ifPresent(bulletin -> regenererBulletin(
+                        event.etudiantId(), event.periode(), event.typePeriode(), bulletin.getNoteConduite()));
     }
 
     public Bulletin regenererBulletin(Long etudiantId, Integer periode,

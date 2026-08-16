@@ -27,6 +27,10 @@ public class PaiementService {
     // ─────────────────────────────────────────────────────────────────────────
 
     public Paiement effectuerPaiement(Long inscriptionId, double montant, ModePaiement mode) {
+        if (montant <= 0) {
+            throw new RuntimeException("Le montant du paiement doit être supérieur à zéro");
+        }
+
         Inscription inscription = inscriptionRepository.findById(inscriptionId)
                 .orElseThrow(() -> new RuntimeException("Inscription introuvable"));
 

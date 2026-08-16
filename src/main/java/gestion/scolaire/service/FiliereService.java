@@ -31,6 +31,10 @@ public class FiliereService {
         Niveau niveau = niveauRepository.findById(niveauId)
                 .orElseThrow(() -> new RuntimeException("Niveau introuvable avec l'ID : " + niveauId));
 
+        if (filiereRepository.existsByNomIgnoreCaseAndNiveauId(nom, niveauId)) {
+            throw new RuntimeException("Une filière avec ce nom existe déjà dans ce niveau");
+        }
+
         Filiere filiere = new Filiere();
         filiere.setNom(nom);
         filiere.setActif(true);
@@ -46,8 +50,13 @@ public class FiliereService {
         Filiere filiere = filiereRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Filière introuvable"));
 
-        if (nom != null)
+        if (nom != null) {
+            Long targetNiveauId = niveauId != null ? niveauId : filiere.getNiveau().getId();
+            if (filiereRepository.existsByNomIgnoreCaseAndNiveauIdAndIdNot(nom, targetNiveauId, id)) {
+                throw new RuntimeException("Une filière avec ce nom existe déjà dans ce niveau");
+            }
             filiere.setNom(nom);
+        }
         if (actif != null)
             filiere.setActif(actif);
         if (fraisInscription != 0)

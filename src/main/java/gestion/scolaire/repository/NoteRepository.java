@@ -107,10 +107,12 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
             WHERE n.affectation.enseignant.id = :enseignantId
             AND LOWER(TRIM(n.matiere.nom)) = LOWER(TRIM(:matiereNom))
             AND n.affectation.classe.id = :classeId
+            AND n.anneeScolaire.id = :anneeScolaireId
            """)
     List<Note> findByEnseignantMatiereClasse(
             @Param("enseignantId") Long enseignantId,
             @Param("matiereNom") String matiereNom,
-            @Param("classeId") Long classeId
+            @Param("classeId") Long classeId,
+            @Param("anneeScolaireId") Long anneeScolaireId
     );
 }

@@ -5,10 +5,12 @@ import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import gestion.scolaire.dto.InscriptionEtudiantRequest;
 import gestion.scolaire.model.Etudiant;
+import gestion.scolaire.security.AccessGuard;
 import gestion.scolaire.service.DossierEtudiantPdfService;
 import gestion.scolaire.service.EtudiantService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ public class EtudiantController {
 
     private final EtudiantService etudiantService;
     private final DossierEtudiantPdfService dossierPdfService;
+    private final AccessGuard accessGuard;
 
     @PostMapping
     public ResponseEntity<Etudiant> creerEtudiant(@RequestBody Etudiant etudiant) {
@@ -39,7 +42,8 @@ public class EtudiantController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Etudiant> getEtudiant(@PathVariable Long id) {
+    public ResponseEntity<Etudiant> getEtudiant(@PathVariable Long id, Authentication authentication) {
+        accessGuard.checkEtudiantAccess(authentication, id);
         return ResponseEntity.ok(etudiantService.getEtudiant(id));
     }
 

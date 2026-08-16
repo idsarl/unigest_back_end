@@ -47,11 +47,11 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
 
     private final EmploiDuTempsRepository repository;
     private final AnneeScolaireService anneeScolaireService;
-    private final gestion.scolaire.repository.AffectationRepository affectationRepository;
-    private final gestion.scolaire.repository.SeanceRepository seanceRepository;
     private final ClasseRepository classeRepository;
     private final EnseignantRepository enseignantRepository;
     private final MatiereRepository matiereRepository;
+    private final gestion.scolaire.repository.AffectationRepository affectationRepository;
+    private final gestion.scolaire.repository.SeanceRepository seanceRepository;
 
     @Override
     public EmploiDuTemps save(EmploiDuTemps dto) {

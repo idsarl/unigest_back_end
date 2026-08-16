@@ -33,6 +33,12 @@ public class AffectationService {
                 .orElseThrow(() -> new RuntimeException("Classe introuvable"));
 
         AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+
+        if (affectationRepository.existsByEnseignantIdAndClasseIdAndAnneeScolaireId(
+                enseignantId, classeId, anneeActive.getId())) {
+            throw new RuntimeException("Cet enseignant a déjà une affectation pour cette classe cette année");
+        }
+
         Affectation affectation = new Affectation();
         affectation.setAnneeScolaire(anneeActive);
         affectation.setEnseignant(enseignant);
@@ -59,6 +65,14 @@ public class AffectationService {
             affectation.setClasse(classeRepository.findById(classeId)
                     .orElseThrow(() -> new RuntimeException("Classe introuvable")));
         }
+
+        Long ensId  = affectation.getEnseignant().getId();
+        Long clsId  = affectation.getClasse().getId();
+        Long anneeId = affectation.getAnneeScolaire().getId();
+        if (affectationRepository.existsByEnseignantIdAndClasseIdAndAnneeScolaireIdAndIdNot(ensId, clsId, anneeId, affectationId)) {
+            throw new RuntimeException("Une affectation pour cet enseignant et cette classe existe déjà pour cette année");
+        }
+
         affectation.setDateModification(LocalDate.now());
         return affectationRepository.save(affectation);
     }

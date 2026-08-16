@@ -40,6 +40,10 @@ public class InscriptionService {
         Classe classe     = classeRepository.findById(classeId).orElseThrow();
         AnneeScolaire annee = anneeRepository.findById(anneeId).orElseThrow();
 
+        if (inscriptionRepository.existsByEtudiantIdAndClasseIdAndAnneeScolaireId(etudiantId, classeId, annee.getId())) {
+            throw new RuntimeException("Cet étudiant est déjà inscrit dans cette classe pour cette année scolaire");
+        }
+
         Inscription inscription = new Inscription();
         inscription.setEtudiant(etudiant);
         inscription.setClasse(classe);
@@ -61,6 +65,11 @@ public class InscriptionService {
                 .orElseThrow(() -> new RuntimeException("Classe introuvable"));
         AnneeScolaire annee = anneeRepository.findById(anneeId)
                 .orElseThrow(() -> new RuntimeException("Année introuvable"));
+
+        if (inscriptionRepository.existsByEtudiantIdAndClasseIdAndAnneeScolaireIdAndIdNot(
+                inscription.getEtudiant().getId(), classeId, annee.getId(), id)) {
+            throw new RuntimeException("Cet étudiant est déjà inscrit dans cette classe pour cette année scolaire");
+        }
 
         inscription.setClasse(classe);
         inscription.setAnneeScolaire(annee);

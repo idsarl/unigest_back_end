@@ -8,4 +8,8 @@ import gestion.scolaire.model.Matiere;
 
 public interface MatiereRepository extends JpaRepository<Matiere, Long> {
     List<Matiere> findByNomContainingIgnoreCase(String nom);
+
+    boolean existsByNomIgnoreCase(String nom);
+
+    boolean existsByNomIgnoreCaseAndIdNot(String nom, Long id);
 }

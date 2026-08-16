@@ -21,6 +21,15 @@ public class AnneeScolaireService {
     @Transactional
     public AnneeScolaire creerAnnee(AnneeScolaire annee) {
 
+        if (annee.getDateDebut() != null && annee.getDateFin() != null
+                && !annee.getDateDebut().isBefore(annee.getDateFin())) {
+            throw new RuntimeException("La date de début doit être antérieure à la date de fin");
+        }
+        if (annee.getLibelle() != null
+                && anneeScolaireRepository.findByLibelle(annee.getLibelle()).isPresent()) {
+            throw new RuntimeException("Une année scolaire avec ce libellé existe déjà");
+        }
+
         // 🔴 Désactiver toutes les années existantes
         anneeScolaireRepository.desactiverToutes();
 
@@ -36,6 +45,16 @@ public class AnneeScolaireService {
 
         AnneeScolaire annee = anneeScolaireRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Année scolaire introuvable"));
+
+        if (data.getDateDebut() != null && data.getDateFin() != null
+                && !data.getDateDebut().isBefore(data.getDateFin())) {
+            throw new RuntimeException("La date de début doit être antérieure à la date de fin");
+        }
+        if (data.getLibelle() != null) {
+            anneeScolaireRepository.findByLibelle(data.getLibelle())
+                    .filter(existing -> !existing.getId().equals(id))
+                    .ifPresent(existing -> { throw new RuntimeException("Une année scolaire avec ce libellé existe déjà"); });
+        }
 
         annee.setLibelle(data.getLibelle());
         annee.setDateDebut(data.getDateDebut());

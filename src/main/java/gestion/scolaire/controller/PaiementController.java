@@ -18,7 +18,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import gestion.scolaire.security.AccessGuard;
 
 @RestController
 @RequestMapping("/api/paiements")
@@ -31,6 +34,8 @@ public class PaiementController {
     private InscriptionRepository inscriptionRepository;
     @Autowired
     private HistoriquePaiementsPdfService historiquePaiementsPdfService;
+    @Autowired
+    private AccessGuard accessGuard;
 
 
     @Operation(summary = "Effectuer un paiement",
@@ -86,17 +91,21 @@ public class PaiementController {
     @Operation(summary = "Historique des paiements d'un étudiant")
     @GetMapping("/etudiant/{etudiantId}")
     public ResponseEntity<List<Paiement>> getPaiementsParEtudiant(
-            @PathVariable Long etudiantId){
+            @PathVariable Long etudiantId, Authentication authentication){
+
+        accessGuard.checkEtudiantAccess(authentication, etudiantId);
 
         return ResponseEntity.ok(
                 paiementService.getPaiementsParEtudiant(etudiantId)
         );
     }
 @GetMapping("/resume/{inscriptionId}")
-    public PaiementResumeDTO getResume(@PathVariable Long inscriptionId) {
+    public PaiementResumeDTO getResume(@PathVariable Long inscriptionId, Authentication authentication) {
 
         Inscription inscription = inscriptionRepository.findById(inscriptionId)
                 .orElseThrow(() -> new RuntimeException("Inscription introuvable"));
+
+        accessGuard.checkEtudiantAccess(authentication, inscription.getEtudiant().getId());
 
         return paiementService.calculerResume(inscription);
     }
@@ -129,7 +138,10 @@ public class PaiementController {
     public ResponseEntity<List<Paiement>> getHistoriquePaiementsEtudiant(
             @PathVariable Long etudiantId,
             @PathVariable Long classeId,
-            @PathVariable Long anneeId){
+            @PathVariable Long anneeId,
+            Authentication authentication){
+
+        accessGuard.checkEtudiantAccess(authentication, etudiantId);
 
         return ResponseEntity.ok(
                 paiementService.getHistoriquePaiementsEtudiant(etudiantId, classeId, anneeId)
@@ -141,7 +153,10 @@ public class PaiementController {
     public ResponseEntity<byte[]> exporterHistoriquePaiements(
             @PathVariable Long etudiantId,
             @RequestParam(required = false) Long classeId,
-            @RequestParam(required = false) Long anneeId) {
+            @RequestParam(required = false) Long anneeId,
+            Authentication authentication) {
+
+        accessGuard.checkEtudiantAccess(authentication, etudiantId);
 
         byte[] pdf = historiquePaiementsPdfService.generer(etudiantId, classeId, anneeId);
         return ResponseEntity.ok()

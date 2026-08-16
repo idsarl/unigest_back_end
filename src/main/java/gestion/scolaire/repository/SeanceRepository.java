@@ -32,16 +32,16 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             @Param("classeId") Long classeId,
             @Param("date") LocalDate date);
 
+    // ── Filtrés par année scolaire ────────────────────────────────────────────
+    List<Seance> findByAnneeScolaireId(Long anneeId);
+
+    List<Seance> findByStatutAndAnneeScolaireId(StatutSeance statut, Long anneeId);
+
     @Query("SELECT s FROM Seance s WHERE s.statut = :statut AND (s.date < :date OR (s.date = :date AND s.heureFin < :time))")
     List<Seance> findPastSeancesByStatut(
             @Param("statut") StatutSeance statut,
             @Param("date") LocalDate date,
             @Param("time") LocalTime time);
-
-    // ── Filtrés par année scolaire ────────────────────────────────────────────
-    List<Seance> findByAnneeScolaireId(Long anneeId);
-
-    List<Seance> findByStatutAndAnneeScolaireId(StatutSeance statut, Long anneeId);
 
     // ── Compteurs pour dashboard enseignant ───────────────────────────────────
     @Query("SELECT COUNT(s) FROM Seance s WHERE s.affectation.enseignant.id = :enseignantId AND s.anneeScolaire.id = :anneeId")
@@ -49,4 +49,5 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
 
     @Query("SELECT COUNT(s) FROM Seance s WHERE s.affectation.enseignant.id = :enseignantId AND s.anneeScolaire.id = :anneeId AND s.statut = :statut")
     long countByEnseignantAndAnneeAndStatut(@Param("enseignantId") Long enseignantId, @Param("anneeId") Long anneeId, @Param("statut") StatutSeance statut);
+
 }

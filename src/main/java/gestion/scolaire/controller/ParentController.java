@@ -4,9 +4,11 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import gestion.scolaire.model.Parent;
+import gestion.scolaire.security.AccessGuard;
 import gestion.scolaire.service.ParentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -19,6 +21,9 @@ public class ParentController {
 
     @Autowired
     private ParentService parentService;
+
+    @Autowired
+    private AccessGuard accessGuard;
 
 
     @Operation(summary = "Créer un parent",
@@ -53,7 +58,9 @@ public ResponseEntity<Void> supprimerParent(@PathVariable Long id){
 
     @Operation(summary = "Récupérer un parent par ID")
     @GetMapping("/{id}")
-    public ResponseEntity<Parent> getParentById(@PathVariable Long id){
+    public ResponseEntity<Parent> getParentById(@PathVariable Long id, Authentication authentication){
+
+        accessGuard.checkParentAccess(authentication, id);
 
         return ResponseEntity.ok(parentService.getParentById(id));
     }
