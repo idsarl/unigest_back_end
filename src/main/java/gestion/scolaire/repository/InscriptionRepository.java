@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import gestion.scolaire.model.AnneeScolaire;
 import gestion.scolaire.model.Classe;
@@ -50,4 +51,9 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
 
     boolean existsByEtudiantIdAndClasseIdAndAnneeScolaireIdAndIdNot(
             Long etudiantId, Long classeId, Long anneeScolaireId, Long id);
+
+    // Inscriptions d'un étudiant pour toutes les années sauf l'année courante (pour calcul arriérés)
+    @Query("SELECT i FROM Inscription i WHERE i.etudiant.id = :etudiantId AND i.anneeScolaire.id != :anneeId")
+    List<Inscription> findByEtudiantIdAndAnneeScolaireIdNot(@Param("etudiantId") Long etudiantId,
+                                                             @Param("anneeId") Long anneeId);
 }

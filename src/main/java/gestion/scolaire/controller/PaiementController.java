@@ -1,6 +1,7 @@
 package gestion.scolaire.controller;
 
 import gestion.scolaire.dto.PaiementResumeDTO;
+import gestion.scolaire.dto.SituationPaiementDTO;
 import gestion.scolaire.model.Inscription;
 import gestion.scolaire.model.ModePaiement;
 import gestion.scolaire.model.Paiement;
@@ -146,6 +147,14 @@ public class PaiementController {
         return ResponseEntity.ok(
                 paiementService.getHistoriquePaiementsEtudiant(etudiantId, classeId, anneeId)
         );
+    }
+
+    @Operation(summary = "Situation des paiements de tous les étudiants d'une classe pour une année")
+    @GetMapping("/situation/{classeId}/{anneeId}")
+    public ResponseEntity<List<SituationPaiementDTO>> getSituationPaiements(
+            @PathVariable Long classeId,
+            @PathVariable Long anneeId) {
+        return ResponseEntity.ok(paiementService.getSituationPaiements(classeId, anneeId));
     }
 
     @Operation(summary = "Export PDF historique paiements d'un étudiant")

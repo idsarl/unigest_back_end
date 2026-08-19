@@ -69,6 +69,18 @@ public class DatabaseSeeder implements CommandLineRunner {
         annee.setActive(true);
         annee = anneeScolaireRepository.save(annee);
 
+        // Année précédente inactive (pour simuler les arriérés)
+        AnneeScolaire anneePrecedente = new AnneeScolaire();
+        anneePrecedente.setLibelle("2024-2025");
+        anneePrecedente.setDateDebut(LocalDate.of(2024, 9, 1));
+        anneePrecedente.setDateFin(LocalDate.of(2025, 8, 31));
+        anneePrecedente.setDateAjout(LocalDate.of(2024, 9, 1));
+        anneePrecedente.setActive(false);
+        anneePrecedente = anneeScolaireRepository.save(anneePrecedente);
+
+        // Référence partagée : classe L3-GL (créée dans jeu 1, utilisée dans jeu 3)
+        Classe classeGL = null;
+
         // === JEU DE DONNÉES 1 ===
         {
             // 2. Niveaux
@@ -90,6 +102,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             classe.setNom("L3-GL");
             classe.setFiliere(filiere);
             classe = classeRepository.save(classe);
+            classeGL = classe; // partagé avec jeu 3 pour Ba Ibrahima
 
             // 5. Matières
             Matiere mat1 = new Matiere();
@@ -347,14 +360,53 @@ public class DatabaseSeeder implements CommandLineRunner {
             note2.setDateEvaluation(LocalDate.now().minusDays(1));
             noteRepository.save(note2);
 
-            // 14. Paiements (Frais d'inscription de Sall Moussa)
-            Paiement pai = new Paiement();
-            pai.setInscription(ins1);
-            pai.setMontant(50000.0);
-            pai.setDatePaiement(LocalDate.now().minusDays(5));
-            pai.setModePaiement(ModePaiement.WAVE);
-            pai.setReference("TXN984719842");
-            paiementRepository.save(pai);
+            // ── SCÉNARIOS PAIEMENTS ─────────────────────────────────────────────────
+
+            // Scénario A : Sall Moussa (MAT001)
+            //   2024-2025 → IMPAYÉ (0 FCFA payé / 550 000 dûs) = arriéré 550 000
+            //   2025-2026 → PARTIEL (50 000 FCFA payé / 550 000 dûs)
+            //   Total global dû : 1 050 000 FCFA
+            Inscription ins1Prev = new Inscription();
+            ins1Prev.setEtudiant(etu1);
+            ins1Prev.setClasse(classe);
+            ins1Prev.setAnneeScolaire(anneePrecedente);
+            ins1Prev.setDateInscription(LocalDate.of(2024, 9, 5));
+            ins1Prev.setMontantReduction(0.0);
+            ins1Prev.setMotifReduction("");
+            ins1Prev.setStatut("INSCRIT");
+            inscriptionRepository.save(ins1Prev);
+            // Aucun paiement pour 2024-2025 → IMPAYÉ complet
+
+            Paiement paiSall2025 = new Paiement();
+            paiSall2025.setInscription(ins1);
+            paiSall2025.setMontant(50000.0);
+            paiSall2025.setDatePaiement(LocalDate.of(2025, 9, 10));
+            paiSall2025.setModePaiement(ModePaiement.WAVE);
+            paiSall2025.setReference("PAI-2025-SALL-001");
+            paiementRepository.save(paiSall2025);
+
+            // Scénario B : Gueye Fatou (MAT002)
+            //   2024-2025 → COMPLET (550 000 payé) = 0 arriéré
+            //   2025-2026 → IMPAYÉ (0 payé / 500 000 nets avec réduction 50 000)
+            //   Total global dû : 500 000 FCFA
+            Inscription ins2Prev = new Inscription();
+            ins2Prev.setEtudiant(etu2);
+            ins2Prev.setClasse(classe);
+            ins2Prev.setAnneeScolaire(anneePrecedente);
+            ins2Prev.setDateInscription(LocalDate.of(2024, 9, 6));
+            ins2Prev.setMontantReduction(0.0);
+            ins2Prev.setMotifReduction("");
+            ins2Prev.setStatut("INSCRIT");
+            ins2Prev = inscriptionRepository.save(ins2Prev);
+
+            Paiement paiGueye2024 = new Paiement();
+            paiGueye2024.setInscription(ins2Prev);
+            paiGueye2024.setMontant(550000.0);
+            paiGueye2024.setDatePaiement(LocalDate.of(2024, 10, 1));
+            paiGueye2024.setModePaiement(ModePaiement.ORANGE_MONEY);
+            paiGueye2024.setReference("PAI-2024-GUEYE-001");
+            paiementRepository.save(paiGueye2024);
+            // Aucun paiement pour 2025-2026 → IMPAYÉ (réduction de 50 000 → net 500 000)
 
             // 15. Messages
             Message msg1 = new Message();
@@ -413,6 +465,8 @@ public class DatabaseSeeder implements CommandLineRunner {
             Filiere filiere = new Filiere();
             filiere.setNom("Générale");
             filiere.setActif(true);
+            filiere.setFraisInscription(25000);
+            filiere.setFraisScolarite(200000);
             filiere = filiereRepository.save(filiere);
 
             // 3. Créer des classes
@@ -513,17 +567,57 @@ public class DatabaseSeeder implements CommandLineRunner {
             inscAboubacra.setEtudiant(aboubacra);
             inscAboubacra.setClasse(classe3);
             inscAboubacra.setAnneeScolaire(annee);
-            inscAboubacra.setDateInscription(LocalDate.now());
+            inscAboubacra.setDateInscription(LocalDate.of(2025, 9, 3));
+            inscAboubacra.setMontantReduction(0.0);
+            inscAboubacra.setMotifReduction("");
             inscAboubacra.setStatut("INSCRIT");
-            inscriptionRepository.save(inscAboubacra);
+            inscAboubacra = inscriptionRepository.save(inscAboubacra);
 
             Inscription inscAicha = new Inscription();
             inscAicha.setEtudiant(aicha);
             inscAicha.setClasse(classe5);
             inscAicha.setAnneeScolaire(annee);
-            inscAicha.setDateInscription(LocalDate.now());
+            inscAicha.setDateInscription(LocalDate.of(2025, 9, 3));
+            inscAicha.setMontantReduction(0.0);
+            inscAicha.setMotifReduction("");
             inscAicha.setStatut("INSCRIT");
             inscriptionRepository.save(inscAicha);
+
+            // ── SCÉNARIOS PAIEMENTS (filière Générale = 225 000 total) ─────────────
+
+            // Scénario D : Diallo Mariam (3ème)
+            //   2024-2025 → COMPLET (225 000 payé) = 0 arriéré
+            //   2025-2026 → COMPLET (225 000 payé)
+            Inscription inscMariamPrev = new Inscription();
+            inscMariamPrev.setEtudiant(aboubacra);
+            inscMariamPrev.setClasse(classe3);
+            inscMariamPrev.setAnneeScolaire(anneePrecedente);
+            inscMariamPrev.setDateInscription(LocalDate.of(2024, 9, 4));
+            inscMariamPrev.setMontantReduction(0.0);
+            inscMariamPrev.setMotifReduction("");
+            inscMariamPrev.setStatut("INSCRIT");
+            inscMariamPrev = inscriptionRepository.save(inscMariamPrev);
+
+            Paiement paiMariamPrev = new Paiement();
+            paiMariamPrev.setInscription(inscMariamPrev);
+            paiMariamPrev.setMontant(225000.0);
+            paiMariamPrev.setDatePaiement(LocalDate.of(2024, 10, 10));
+            paiMariamPrev.setModePaiement(ModePaiement.WAVE);
+            paiMariamPrev.setReference("PAI-2024-MARIAM-001");
+            paiementRepository.save(paiMariamPrev);
+
+            Paiement paiMariam2025 = new Paiement();
+            paiMariam2025.setInscription(inscAboubacra);
+            paiMariam2025.setMontant(225000.0);
+            paiMariam2025.setDatePaiement(LocalDate.of(2025, 10, 5));
+            paiMariam2025.setModePaiement(ModePaiement.WAVE);
+            paiMariam2025.setReference("PAI-2025-MARIAM-001");
+            paiementRepository.save(paiMariam2025);
+
+            // Scénario E : Diallo Sékou (5ème)
+            //   Pas d'inscription 2024-2025
+            //   2025-2026 → IMPAYÉ (0 payé / 225 000)
+            //   Total global dû : 225 000 FCFA (pas d'arriéré)
 
             // 9. Créer des affectations d'enseignants
             Affectation affMaths3 = new Affectation();
@@ -694,7 +788,59 @@ public class DatabaseSeeder implements CommandLineRunner {
             etu3.setMatricule("MAT003");
             etu3.setDateNaissance(LocalDate.of(2001, 3, 20));
             etu3.setParent(parent3);
-            etudiantRepository.save(etu3);
+            etu3 = etudiantRepository.save(etu3);
+
+            // Scénario C : Ba Ibrahima (MAT003) dans L3-GL
+            //   2024-2025 → PARTIEL (200 000 payé / 550 000 dûs) = arriéré 350 000
+            //   2025-2026 → PARTIEL (300 000 payé / 550 000 dûs)
+            //   Total global dû : 600 000 FCFA
+            if (classeGL != null) {
+                Inscription baPrev = new Inscription();
+                baPrev.setEtudiant(etu3);
+                baPrev.setClasse(classeGL);
+                baPrev.setAnneeScolaire(anneePrecedente);
+                baPrev.setDateInscription(LocalDate.of(2024, 9, 8));
+                baPrev.setMontantReduction(0.0);
+                baPrev.setMotifReduction("");
+                baPrev.setStatut("INSCRIT");
+                baPrev = inscriptionRepository.save(baPrev);
+
+                Paiement paiBA2024 = new Paiement();
+                paiBA2024.setInscription(baPrev);
+                paiBA2024.setMontant(200000.0);
+                paiBA2024.setDatePaiement(LocalDate.of(2024, 11, 5));
+                paiBA2024.setModePaiement(ModePaiement.WAVE);
+                paiBA2024.setReference("PAI-2024-BA-001");
+                paiementRepository.save(paiBA2024);
+                // PARTIEL 2024-2025 → reste 350 000 = arriéré
+
+                Inscription ba2025 = new Inscription();
+                ba2025.setEtudiant(etu3);
+                ba2025.setClasse(classeGL);
+                ba2025.setAnneeScolaire(annee);
+                ba2025.setDateInscription(LocalDate.of(2025, 9, 8));
+                ba2025.setMontantReduction(0.0);
+                ba2025.setMotifReduction("");
+                ba2025.setStatut("INSCRIT");
+                ba2025 = inscriptionRepository.save(ba2025);
+
+                Paiement paiBA2025a = new Paiement();
+                paiBA2025a.setInscription(ba2025);
+                paiBA2025a.setMontant(200000.0);
+                paiBA2025a.setDatePaiement(LocalDate.of(2025, 10, 3));
+                paiBA2025a.setModePaiement(ModePaiement.WAVE);
+                paiBA2025a.setReference("PAI-2025-BA-001");
+                paiementRepository.save(paiBA2025a);
+
+                Paiement paiBA2025b = new Paiement();
+                paiBA2025b.setInscription(ba2025);
+                paiBA2025b.setMontant(100000.0);
+                paiBA2025b.setDatePaiement(LocalDate.of(2025, 11, 10));
+                paiBA2025b.setModePaiement(ModePaiement.ESPECES);
+                paiBA2025b.setReference("PAI-2025-BA-002");
+                paiementRepository.save(paiBA2025b);
+                // PARTIEL 2025-2026 : 300 000 payé / 550 000 → reste 250 000
+            }
 
             log.info("Seeding terminé (Jeu de données 3) !");
             log.info("Identifiants: parent3@unigest.com / 123456 | etudiant3@unigest.com / 123456");

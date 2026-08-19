@@ -1,11 +1,13 @@
 package gestion.scolaire.service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import gestion.scolaire.dto.PaiementResumeDTO;
+import gestion.scolaire.dto.SituationPaiementDTO;
 import gestion.scolaire.model.Filiere;
 import gestion.scolaire.model.Inscription;
 import gestion.scolaire.model.ModePaiement;
@@ -103,7 +105,13 @@ public class PaiementService {
         return total == null ? 0 : total;
     }
 
+    /** Résumé complet incluant les arriérés des années précédentes. */
     public PaiementResumeDTO calculerResume(Inscription inscription) {
+        return calculerResumeInterne(inscription, true);
+    }
+
+    /** Calcul interne, sans récursion sur les arriérés si includeArrieres=false. */
+    private PaiementResumeDTO calculerResumeInterne(Inscription inscription, boolean includeArrieres) {
         Filiere filiere = inscription.getClasse().getFiliere();
 
         double fraisInscription = filiere.getFraisInscription();
@@ -122,7 +130,7 @@ public class PaiementService {
         dto.setReduction(reduction);
         dto.setTotalNet(totalNet);
         dto.setTotalPaye(totalPaye);
-        dto.setResteAPayer(reste);
+        dto.setResteAPayer(Math.max(reste, 0));
 
         if (reste <= 0) {
             dto.setStatutPaiement("COMPLET");
@@ -132,7 +140,77 @@ public class PaiementService {
             dto.setStatutPaiement("IMPAYE");
         }
 
+        if (includeArrieres) {
+            double arrieres = calculerArrieres(
+                    inscription.getEtudiant().getId(),
+                    inscription.getAnneeScolaire().getId());
+
+            // L'excédent de paiement de l'année en cours vient en déduction des arriérés
+            double excedent = Math.max(0, totalPaye - totalNet);
+            double arriereAjuste = Math.max(0, arrieres - excedent);
+            double globalDu = Math.max(reste, 0) + arriereAjuste;
+
+            dto.setArriereAnterieur(arriereAjuste);
+            dto.setTotalGlobalDu(globalDu);
+
+            // Recalculer le statut sur la base du global (arriérés inclus)
+            if (globalDu <= 0) {
+                dto.setStatutPaiement("COMPLET");
+            } else if (totalPaye > 0) {
+                dto.setStatutPaiement("PARTIEL");
+            } else {
+                dto.setStatutPaiement("IMPAYE");
+            }
+        } else {
+            dto.setArriereAnterieur(0);
+            dto.setTotalGlobalDu(Math.max(reste, 0));
+        }
+
         return dto;
+    }
+
+    /** Somme des impayés de toutes les années précédentes pour un étudiant. */
+    public double calculerArrieres(Long etudiantId, Long anneeId) {
+        List<Inscription> anciennes = inscriptionRepository
+                .findByEtudiantIdAndAnneeScolaireIdNot(etudiantId, anneeId);
+        double total = 0;
+        for (Inscription insc : anciennes) {
+            PaiementResumeDTO r = calculerResumeInterne(insc, false);
+            if (r.getResteAPayer() > 0) {
+                total += r.getResteAPayer();
+            }
+        }
+        return total;
+    }
+
+    /** Situation financière de tous les étudiants d'une classe pour une année donnée. */
+    public List<SituationPaiementDTO> getSituationPaiements(Long classeId, Long anneeId) {
+        List<Inscription> inscriptions = inscriptionRepository
+                .findByClasseIdAndAnneeScolaireId(classeId, anneeId);
+
+        List<SituationPaiementDTO> result = new ArrayList<>();
+        for (Inscription insc : inscriptions) {
+            PaiementResumeDTO resume = calculerResume(insc);
+
+            SituationPaiementDTO dto = new SituationPaiementDTO();
+            dto.setInscriptionId(insc.getId());
+            dto.setEtudiantId(insc.getEtudiant().getId());
+            dto.setNom(insc.getEtudiant().getNom());
+            dto.setPrenom(insc.getEtudiant().getPrenom());
+            dto.setMatricule(insc.getEtudiant().getMatricule());
+            dto.setClasse(insc.getClasse().getNom());
+            dto.setAnneeScolaire(insc.getAnneeScolaire().getLibelle());
+            dto.setTotalBrut(resume.getTotalBrut());
+            dto.setReduction(resume.getReduction());
+            dto.setTotalNet(resume.getTotalNet());
+            dto.setTotalPaye(resume.getTotalPaye());
+            dto.setResteAPayer(resume.getResteAPayer());
+            dto.setArriereAnterieur(resume.getArriereAnterieur());
+            dto.setTotalGlobalDu(resume.getTotalGlobalDu());
+            dto.setStatutPaiement(resume.getStatutPaiement());
+            result.add(dto);
+        }
+        return result;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
