@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.RestController;
 
+import gestion.scolaire.dto.EnseignantProfilDTO;
 import gestion.scolaire.model.Enseignant;
 import gestion.scolaire.service.EnseignantService;
 
@@ -48,5 +49,11 @@ public class EnseignantController {
     @GetMapping
     public ResponseEntity<List<Enseignant>> getAllEnseignants(){
         return ResponseEntity.ok(enseignantService.getAllEnseignants());
+    }
+
+    // 6️⃣ Profil complet : classes affectées + séances (année active)
+    @GetMapping("/{id}/profil")
+    public ResponseEntity<EnseignantProfilDTO> getProfil(@PathVariable Long id){
+        return ResponseEntity.ok(enseignantService.getProfilEnseignant(id));
     }
 }

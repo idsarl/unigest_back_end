@@ -50,4 +50,6 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     @Query("SELECT COUNT(s) FROM Seance s WHERE s.affectation.enseignant.id = :enseignantId AND s.anneeScolaire.id = :anneeId AND s.statut = :statut")
     long countByEnseignantAndAnneeAndStatut(@Param("enseignantId") Long enseignantId, @Param("anneeId") Long anneeId, @Param("statut") StatutSeance statut);
 
+    @Query("SELECT s FROM Seance s WHERE s.affectation.enseignant.id = :enseignantId AND s.anneeScolaire.id = :anneeId ORDER BY s.date DESC, s.heureDebut DESC")
+    List<Seance> findByEnseignantIdAndAnneeId(@Param("enseignantId") Long enseignantId, @Param("anneeId") Long anneeId);
 }

@@ -56,4 +56,14 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
     @Query("SELECT i FROM Inscription i WHERE i.etudiant.id = :etudiantId AND i.anneeScolaire.id != :anneeId")
     List<Inscription> findByEtudiantIdAndAnneeScolaireIdNot(@Param("etudiantId") Long etudiantId,
                                                              @Param("anneeId") Long anneeId);
+
+    // Inscriptions actives d'une filière pour une année donnée (pour propagation des frais)
+    @Query("""
+            SELECT i FROM Inscription i
+            WHERE i.classe.filiere.id = :filiereId
+            AND i.anneeScolaire.id = :anneeId
+            AND i.statut = 'INSCRIT'
+            """)
+    List<Inscription> findActivesByFiliereAndAnnee(@Param("filiereId") Long filiereId,
+                                                    @Param("anneeId") Long anneeId);
 }

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import gestion.scolaire.dto.AjoutMatieresDTO;
 import gestion.scolaire.model.Filiere;
 import gestion.scolaire.repository.FiliereRepository;
+import gestion.scolaire.service.AnneeScolaireService;
 import gestion.scolaire.service.FiliereService;
 
 @RestController
@@ -22,6 +23,9 @@ public class FiliereController {
 
     @Autowired
     private FiliereRepository filiereRepository;
+
+    @Autowired
+    private AnneeScolaireService anneeScolaireService;
 
     // 1️⃣ Ajouter une filière
     @PostMapping
@@ -80,6 +84,23 @@ public List<Filiere> getFilieresParNiveau(@PathVariable Long niveauId) {
     return filiereRepository.findByNiveauId(niveauId);
 }
 
+
+  /**
+   * Propage les frais d'une filière aux inscriptions actives de l'année en cours.
+   * Appelé uniquement si l'admin confirme le popup de confirmation côté frontend.
+   */
+  @PostMapping("/{id}/appliquer-frais")
+  public ResponseEntity<Map<String, Object>> appliquerFrais(
+          @PathVariable Long id,
+          @RequestParam double fraisInscription,
+          @RequestParam double fraisScolarite) {
+      Long anneeId = anneeScolaireService.getAnneeActive().getId();
+      int count = filiereService.appliquerFraisAuxInscriptionsEnCours(id, fraisInscription, fraisScolarite, anneeId);
+      Map<String, Object> response = new HashMap<>();
+      response.put("message", count + " inscription(s) mise(s) à jour");
+      response.put("count", count);
+      return ResponseEntity.ok(response);
+  }
 
   @PatchMapping("/{id}/actif")
 public ResponseEntity<?> updateActifFiliere(

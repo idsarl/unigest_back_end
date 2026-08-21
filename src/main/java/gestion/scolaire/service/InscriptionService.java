@@ -52,6 +52,9 @@ public class InscriptionService {
         inscription.setMotifReduction(motifReduction);
         inscription.setDateInscription(LocalDate.now());
         inscription.setStatut("INSCRIT");
+        // Snapshot des frais actuels de la filière — protège les données existantes des futures modifications
+        inscription.setFraisInscription(classe.getFiliere().getFraisInscription());
+        inscription.setFraisScolarite(classe.getFiliere().getFraisScolarite());
         return inscriptionRepository.save(inscription);
     }
 

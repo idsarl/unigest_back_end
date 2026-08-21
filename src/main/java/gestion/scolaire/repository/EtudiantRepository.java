@@ -10,6 +10,8 @@ public interface EtudiantRepository extends JpaRepository<Etudiant, Long> {
 
     List<Etudiant> findByInscriptionClasseId(Long id);
 
+    List<Etudiant> findByParentId(Long parentId);
+
     Optional<Etudiant> findByMatricule(String matricule);
 
     boolean existsByEmail(String email);

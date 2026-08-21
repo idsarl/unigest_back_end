@@ -7,9 +7,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import gestion.scolaire.model.Filiere;
+import gestion.scolaire.model.Inscription;
 import gestion.scolaire.model.Matiere;
 import gestion.scolaire.model.Niveau;
 import gestion.scolaire.repository.FiliereRepository;
+import gestion.scolaire.repository.InscriptionRepository;
 import gestion.scolaire.repository.MatiereRepository;
 import gestion.scolaire.repository.NiveauRepository;
 
@@ -23,6 +25,8 @@ public class FiliereService {
     private NiveauRepository niveauRepository;
     @Autowired
     private MatiereRepository matiereRepository;
+    @Autowired
+    private InscriptionRepository inscriptionRepository;
 
     // Ajouter une filière
     // Ajouter une filière liée à un niveau
@@ -100,5 +104,20 @@ public class FiliereService {
     // Rechercher filières par nom
     public List<Filiere> rechercherParNom(String nom) {
         return filiereRepository.findByNomContainingIgnoreCase(nom);
+    }
+
+    /**
+     * Propage les nouveaux frais à toutes les inscriptions actives de la filière
+     * pour l'année scolaire donnée. Déclenché uniquement si l'admin le confirme via popup.
+     */
+    @Transactional
+    public int appliquerFraisAuxInscriptionsEnCours(Long filiereId, double fraisInscription, double fraisScolarite, Long anneeId) {
+        List<Inscription> inscriptions = inscriptionRepository.findActivesByFiliereAndAnnee(filiereId, anneeId);
+        for (Inscription insc : inscriptions) {
+            insc.setFraisInscription(fraisInscription);
+            insc.setFraisScolarite(fraisScolarite);
+        }
+        inscriptionRepository.saveAll(inscriptions);
+        return inscriptions.size();
     }
 }

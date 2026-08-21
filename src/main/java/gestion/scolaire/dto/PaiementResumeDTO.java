@@ -1,5 +1,6 @@
 package gestion.scolaire.dto;
 
+import java.util.List;
 import lombok.Data;
 
 @Data
@@ -14,4 +15,16 @@ public class PaiementResumeDTO {
     private double totalGlobalDu;       // resteAPayer + arriereAnterieur
 
     private String statutPaiement;      // COMPLET / PARTIEL / IMPAYE
+
+    // Liste des paiements effectués (pour l'affichage du reçu)
+    private List<PaiementLigneDTO> paiements;
+
+    @Data
+    public static class PaiementLigneDTO {
+        private Long id;
+        private double montant;
+        private String datePaiement;
+        private String modePaiement;
+        private String reference;
+    }
 }

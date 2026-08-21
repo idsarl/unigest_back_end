@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import gestion.scolaire.dto.ParentProfilDTO;
 import gestion.scolaire.model.Parent;
 import gestion.scolaire.security.AccessGuard;
 import gestion.scolaire.service.ParentService;
@@ -71,6 +72,12 @@ public ResponseEntity<Void> supprimerParent(@PathVariable Long id){
     public ResponseEntity<List<Parent>> getAllParents(){
 
         return ResponseEntity.ok(parentService.getAllParents());
+    }
+
+    @Operation(summary = "Profil complet d'un parent (enfants, notes, finances)")
+    @GetMapping("/{id}/profil")
+    public ResponseEntity<ParentProfilDTO> getProfilParent(@PathVariable Long id){
+        return ResponseEntity.ok(parentService.getProfilParent(id));
     }
 
 }

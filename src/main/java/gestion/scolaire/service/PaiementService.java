@@ -3,12 +3,12 @@ package gestion.scolaire.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
 import gestion.scolaire.dto.PaiementResumeDTO;
 import gestion.scolaire.dto.SituationPaiementDTO;
-import gestion.scolaire.model.Filiere;
 import gestion.scolaire.model.Inscription;
 import gestion.scolaire.model.ModePaiement;
 import gestion.scolaire.model.Paiement;
@@ -112,10 +112,14 @@ public class PaiementService {
 
     /** Calcul interne, sans récursion sur les arriérés si includeArrieres=false. */
     private PaiementResumeDTO calculerResumeInterne(Inscription inscription, boolean includeArrieres) {
-        Filiere filiere = inscription.getClasse().getFiliere();
-
-        double fraisInscription = filiere.getFraisInscription();
-        double fraisScolarite   = filiere.getFraisScolarite();
+        // Utilise le snapshot des frais stockés dans l'inscription pour ne pas être affecté
+        // par les modifications ultérieures des frais de la filière
+        double fraisInscription = inscription.getFraisInscription() > 0
+                ? inscription.getFraisInscription()
+                : inscription.getClasse().getFiliere().getFraisInscription();
+        double fraisScolarite = inscription.getFraisScolarite() > 0
+                ? inscription.getFraisScolarite()
+                : inscription.getClasse().getFiliere().getFraisScolarite();
         double totalBrut        = fraisInscription + fraisScolarite;
         double reduction        = inscription.getMontantReduction();
         double totalNet         = totalBrut - reduction;
@@ -125,12 +129,25 @@ public class PaiementService {
                 .sum();
         double reste = totalNet - totalPaye;
 
+        List<PaiementResumeDTO.PaiementLigneDTO> lignes = inscription.getPaiements().stream()
+                .map(p -> {
+                    PaiementResumeDTO.PaiementLigneDTO l = new PaiementResumeDTO.PaiementLigneDTO();
+                    l.setId(p.getId());
+                    l.setMontant(p.getMontant());
+                    l.setDatePaiement(p.getDatePaiement() != null ? p.getDatePaiement().toString() : "");
+                    l.setModePaiement(p.getModePaiement() != null ? p.getModePaiement().name() : "");
+                    l.setReference(p.getReference());
+                    return l;
+                })
+                .collect(Collectors.toList());
+
         PaiementResumeDTO dto = new PaiementResumeDTO();
         dto.setTotalBrut(totalBrut);
         dto.setReduction(reduction);
         dto.setTotalNet(totalNet);
         dto.setTotalPaye(totalPaye);
         dto.setResteAPayer(Math.max(reste, 0));
+        dto.setPaiements(includeArrieres ? lignes : new ArrayList<>());
 
         if (reste <= 0) {
             dto.setStatutPaiement("COMPLET");

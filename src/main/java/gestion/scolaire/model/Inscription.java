@@ -35,6 +35,10 @@ public class Inscription {
 
     private String statut; // INSCRIT, ABANDONNE, TERMINE
 
+    // Snapshot des frais au moment de l'inscription (immunisé contre les changements futurs de Filiere)
+    private double fraisInscription;
+    private double fraisScolarite;
+
     @OneToMany(mappedBy = "inscription")
     @JsonIgnore
     private List<Paiement> paiements;
