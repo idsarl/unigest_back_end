@@ -55,7 +55,7 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
 
-                        // Public: login + Swagger
+                        // Public: login + Swagger + fichiers
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(
                                 "/api/v3/api-docs/**",
@@ -63,17 +63,19 @@ public class SecurityConfig {
                                 "/api/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
-                                "/api/medias/*/fichier"
+                                "/api/medias/*/fichier",
+                                "/api/medias/*/fichier/**",
+                                "/api/bulletins/*/pdf",
+                                "/api/bulletins/*/word"
                         ).permitAll()
 
-                        // ADMIN only: gestion des comptes admin (n'est plus public)
+                        // ADMIN only: gestion des comptes admin
                         .requestMatchers("/api/admins/**").hasAuthority("ADMIN")
 
                         // ADMIN only: paramètres école et seuils d'appréciation
                         .requestMatchers("/api/parametres/**").hasAuthority("ADMIN")
 
-                        // ADMIN + COMPTABLE: finance ; PARENT : lecture de l'etat des paiements
-                        // de son/ses enfant(s) uniquement (ownership verifie dans le controleur)
+                        // ADMIN + COMPTABLE: finance
                         .requestMatchers(HttpMethod.POST, "/api/paiements/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers(HttpMethod.PUT, "/api/paiements/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers(HttpMethod.DELETE, "/api/paiements/**").hasAnyAuthority("ADMIN", "COMPTABLE")
@@ -83,18 +85,15 @@ public class SecurityConfig {
                         .requestMatchers("/api/depenses/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers("/api/categories/**").hasAnyAuthority("ADMIN", "COMPTABLE")
 
-                        // Bulletins : mutations reservees a ADMIN/COMPTABLE, lecture ouverte
-                        // a l'etudiant concerne / son parent (ownership verifie dans le controleur)
+                        // Bulletins
                         .requestMatchers(HttpMethod.POST, "/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers(HttpMethod.PUT, "/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers(HttpMethod.DELETE, "/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
                         .requestMatchers(HttpMethod.GET, "/api/bulletins/etudiant/**").hasAnyAuthority("ADMIN", "COMPTABLE", "ETUDIANT", "PARENT")
-                        .requestMatchers(HttpMethod.GET, "/api/bulletins/*/pdf").hasAnyAuthority("ADMIN", "COMPTABLE", "ETUDIANT", "PARENT")
-                        .requestMatchers(HttpMethod.GET, "/api/bulletins/*/word").hasAnyAuthority("ADMIN", "COMPTABLE", "ETUDIANT", "PARENT")
                         .requestMatchers(HttpMethod.GET, "/api/bulletins/*").hasAnyAuthority("ADMIN", "COMPTABLE", "ETUDIANT", "PARENT")
                         .requestMatchers("/api/bulletins/**").hasAnyAuthority("ADMIN", "COMPTABLE")
 
-                        // ADMIN only: mutations sensibles sur les donnees de base
+                        // ADMIN only: mutations sur les données de base
                         .requestMatchers(HttpMethod.POST, "/api/enseignants/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/enseignants/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/enseignants/**").hasAuthority("ADMIN")
@@ -110,7 +109,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/inscriptions/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/inscriptions/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/inscriptions/**").hasAuthority("ADMIN")
-                        // ETUDIANT/PARENT : lecture de leurs propres données (ownership vérifié dans les contrôleurs via AccessGuard)
                         .requestMatchers(HttpMethod.GET, "/api/inscriptions/etudiant/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
                         .requestMatchers(HttpMethod.GET, "/api/inscriptions/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE")
                         .requestMatchers(HttpMethod.GET, "/api/notes/etudiant/**").hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
@@ -140,8 +138,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/emplois-du-temps/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/emplois-du-temps/**").hasAuthority("ADMIN")
 
-                        // ADMIN + ENSEIGNANT: tout le reste authentifie
-                        // (inclut GET affectations, GET classes, GET emplois, seances, appels, notes)
                         .anyRequest().hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE")
                 )
                 .addFilterBefore(
