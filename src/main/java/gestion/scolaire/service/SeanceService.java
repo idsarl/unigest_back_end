@@ -1,8 +1,8 @@
 package gestion.scolaire.service;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -72,11 +72,11 @@ public class SeanceService {
             seance.setMatiere(matiere);
             seance.setDate(LocalDate.now());
             seance.setHeureDebut(LocalTime.now());
-            seance.setDateCreation(LocalDateTime.now());
+            seance.setDateCreation(Instant.now());
         }
 
         seance.setStatut(StatutSeance.EN_COURS);
-        seance.setDateModification(LocalDateTime.now());
+        seance.setDateModification(Instant.now());
 
         return convertToDTO(seanceRepository.save(seance));
     }
@@ -97,7 +97,7 @@ public class SeanceService {
         if (seance.getHeureDebut() == null) {
             seance.setHeureDebut(LocalTime.now());
         }
-        seance.setDateModification(LocalDateTime.now());
+        seance.setDateModification(Instant.now());
         return convertToDTO(seanceRepository.save(seance));
     }
 
@@ -108,7 +108,7 @@ public class SeanceService {
 
         seance.setHeureFin(LocalTime.now());
         seance.setStatut(StatutSeance.TERMINEE);
-        seance.setDateModification(LocalDateTime.now());
+        seance.setDateModification(Instant.now());
 
         return convertToDTO(seanceRepository.save(seance));
     }
@@ -175,7 +175,7 @@ public class SeanceService {
 
       if (seance.getStatut() != newStatus) {
         seance.setStatut(newStatus);
-        seance.setDateModification(LocalDateTime.now());
+        seance.setDateModification(Instant.now());
         seanceRepository.save(seance);
       }
     }
@@ -333,8 +333,8 @@ public class SeanceService {
                 seance.setHeureDebut(emploi.getHeureDebut());
                 seance.setHeureFin(emploi.getHeureFin());
                 seance.setStatut(StatutSeance.PLANIFIEE);
-                seance.setDateCreation(LocalDateTime.now());
-                seance.setDateModification(LocalDateTime.now());
+                seance.setDateCreation(Instant.now());
+                seance.setDateModification(Instant.now());
 
                 seanceRepository.save(seance);
             }

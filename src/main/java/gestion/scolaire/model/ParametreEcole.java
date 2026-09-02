@@ -24,4 +24,7 @@ public class ParametreEcole {
 
     /** Coefficient de la note de conduite dans la moyenne générale (ex: 1.0) */
     private double coefficientConduite = 1.0;
+
+    /** Barème de notation : 10 ou 20 (défaut 20) */
+    private int noteMaximum = 20;
 }

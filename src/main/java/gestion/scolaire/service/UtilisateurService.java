@@ -3,8 +3,10 @@ package gestion.scolaire.service;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import gestion.scolaire.model.Affectation;
 import gestion.scolaire.model.Enseignant;
@@ -12,6 +14,7 @@ import gestion.scolaire.model.Etudiant;
 import gestion.scolaire.model.Parent;
 import gestion.scolaire.model.Role;
 import gestion.scolaire.model.Utilisateur;
+import gestion.scolaire.dto.ProfileUpdateRequest;
 import gestion.scolaire.repository.EnseignantRepository;
 import gestion.scolaire.repository.ParentRepository;
 import gestion.scolaire.repository.UtilisateurRepository;
@@ -56,7 +59,12 @@ public class UtilisateurService {
 
         if(nom != null) user.setNom(nom);
         if(prenom != null) user.setPrenom(prenom);
-        if(email != null) user.setEmail(email);
+        if(email != null) {
+            if(utilisateurRepository.existsByEmailAndIdNot(email, id)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Cet email est déjà utilisé par un autre utilisateur");
+            }
+            user.setEmail(email);
+        }
         if(telephone != null) user.setTelephone(telephone);
         if(actif != null) user.setActif(actif);
         if(password != null && !password.isEmpty()) {
@@ -67,6 +75,49 @@ public class UtilisateurService {
         Utilisateur savedUser = utilisateurRepository.save(user);
         log.info("Utilisateur mis à jour avec succès !");
         return savedUser;
+    }
+
+    public Utilisateur modifierProfil(String login, ProfileUpdateRequest request) {
+        Utilisateur user = utilisateurRepository.findByEmailOrTelephone(login, login)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+
+        String nom = normalizeRequired(request.nom(), "Le nom est obligatoire");
+        String prenom = normalizeRequired(request.prenom(), "Le prénom est obligatoire");
+        String email = normalizeRequired(request.email(), "L’email est obligatoire").toLowerCase();
+        String telephone = request.telephone() == null ? null : request.telephone().trim();
+
+        if (utilisateurRepository.existsByEmailAndIdNot(email, user.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cet email est déjà utilisé");
+        }
+        if (telephone != null && !telephone.isBlank()
+                && utilisateurRepository.existsByTelephoneAndIdNot(telephone, user.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce téléphone est déjà utilisé");
+        }
+
+        if (request.newPassword() != null && !request.newPassword().isBlank()) {
+            if (request.newPassword().length() < 6) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Le nouveau mot de passe doit contenir au moins 6 caractères");
+            }
+            if (request.currentPassword() == null
+                    || !passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mot de passe actuel incorrect");
+            }
+            user.setPassword(passwordEncoder.encode(request.newPassword()));
+        }
+
+        user.setNom(nom);
+        user.setPrenom(prenom);
+        user.setEmail(email);
+        user.setTelephone(telephone == null || telephone.isBlank() ? null : telephone);
+        return utilisateurRepository.save(user);
+    }
+
+    private String normalizeRequired(String value, String message) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+        }
+        return value.trim();
     }
 
     // Supprimer un utilisateur

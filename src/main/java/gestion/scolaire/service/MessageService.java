@@ -1,6 +1,6 @@
 package gestion.scolaire.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -95,7 +95,7 @@ public class MessageService {
         message.setExpediteur(expediteur);
         message.setDestinataire(destinataire);
         message.setContenu(contenu != null ? contenu.trim() : "");
-        message.setDateEnvoi(LocalDateTime.now());
+        message.setDateEnvoi(Instant.now());
         message.setFichiers(new ArrayList<>());
 
         System.out.println("Saving initial message...");

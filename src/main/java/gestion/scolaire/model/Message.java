@@ -1,6 +1,6 @@
 package gestion.scolaire.model;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +24,7 @@ public class Message {
 
     private String contenu;
 
-    private LocalDateTime dateEnvoi;
+    private Instant dateEnvoi;
 
     private boolean lu = false;
     

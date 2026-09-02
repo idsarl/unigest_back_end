@@ -1,6 +1,6 @@
 package gestion.scolaire.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import lombok.Data;
 
@@ -11,7 +11,7 @@ public class ConversationDTO {
     private String contactNom;
     private String contactPrenom;
     private String lastMessage;
-    private LocalDateTime dateEnvoi;
+    private Instant dateEnvoi;
     private int unreadCount;
     private Long studentId;
     private String studentName;

@@ -1,6 +1,6 @@
 package gestion.scolaire.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,7 +13,7 @@ public class MessageDTO {
     private Long expediteurId;
     private Long destinataireId;
     private String contenu;
-    private LocalDateTime dateEnvoi;
+    private Instant dateEnvoi;
     private boolean mine;
     private List<String> fichiers = new ArrayList<>();
 }

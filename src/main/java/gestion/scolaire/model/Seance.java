@@ -1,7 +1,7 @@
 package gestion.scolaire.model;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -42,8 +42,8 @@ public class Seance {
     private StatutSeance statut;
     // PLANIFIEE, EN_COURS, TERMINEE
 
-    private LocalDateTime dateCreation;
-    private LocalDateTime dateModification;
+    private Instant dateCreation;
+    private Instant dateModification;
 
     private String matiere;
     @ManyToOne

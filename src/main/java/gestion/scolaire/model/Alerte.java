@@ -1,7 +1,5 @@
 package gestion.scolaire.model;
 
-import java.time.LocalDateTime;
-
 import jakarta.persistence.*;
 import lombok.*;
 

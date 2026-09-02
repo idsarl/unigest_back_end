@@ -1,7 +1,7 @@
 package gestion.scolaire.service;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -142,7 +142,7 @@ public class AppelService {
 
         appel.setJustifie(true);
         appel.setMotif(motif);
-        appel.setDateJustification(LocalDateTime.now());
+        appel.setDateJustification(Instant.now());
 
         return appelRepository.save(appel);
     }
