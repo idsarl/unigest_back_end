@@ -1,7 +1,7 @@
 package gestion.scolaire.config;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 
@@ -296,8 +296,8 @@ public class DatabaseSeeder implements CommandLineRunner {
             seance1.setHeureDebut(LocalTime.of(8, 30));
             seance1.setHeureFin(LocalTime.of(10, 30));
             seance1.setStatut(StatutSeance.TERMINEE);
-            seance1.setDateCreation(LocalDateTime.now().minusDays(1));
-            seance1.setDateModification(LocalDateTime.now().minusDays(1));
+            seance1.setDateCreation(Instant.now().minusSeconds(86_400));
+            seance1.setDateModification(Instant.now().minusSeconds(86_400));
             seance1.setMatiere(mat1.getNom());
             seance1.setAffectation(aff);
             seance1.setAnneeScolaire(annee);
@@ -309,8 +309,8 @@ public class DatabaseSeeder implements CommandLineRunner {
             seance2.setHeureDebut(LocalTime.of(10, 45));
             seance2.setHeureFin(LocalTime.of(12, 45));
             seance2.setStatut(StatutSeance.PLANIFIEE);
-            seance2.setDateCreation(LocalDateTime.now());
-            seance2.setDateModification(LocalDateTime.now());
+            seance2.setDateCreation(Instant.now());
+            seance2.setDateModification(Instant.now());
             seance2.setMatiere(mat2.getNom());
             seance2.setAffectation(aff);
             seance2.setAnneeScolaire(annee);
@@ -413,7 +413,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             msg1.setExpediteur(prof);
             msg1.setDestinataire(parent);
             msg1.setContenu("Bonjour, je vous informe que le cours d'Algèbre de lundi s'est bien déroulé.");
-            msg1.setDateEnvoi(LocalDateTime.now().minusDays(2));
+            msg1.setDateEnvoi(Instant.now().minusSeconds(2 * 86_400));
             msg1.setLu(true);
             messageRepository.save(msg1);
 
@@ -421,7 +421,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             msg2.setExpediteur(parent);
             msg2.setDestinataire(prof);
             msg2.setContenu("Merci beaucoup pour l'information, Monsieur.");
-            msg2.setDateEnvoi(LocalDateTime.now().minusDays(1));
+            msg2.setDateEnvoi(Instant.now().minusSeconds(86_400));
             msg2.setLu(false);
             messageRepository.save(msg2);
 
@@ -646,7 +646,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             seance1.setMatiere("Mathématiques");
             seance1.setAffectation(affMaths3);
             seance1.setAnneeScolaire(annee);
-            seance1.setDateCreation(LocalDateTime.now());
+            seance1.setDateCreation(Instant.now());
             seance1 = seanceRepository.save(seance1);
 
             // Lundi Français 10:15 - 12:15
@@ -658,7 +658,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             seance2.setMatiere("Français");
             seance2.setAffectation(affFrancais3);
             seance2.setAnneeScolaire(annee);
-            seance2.setDateCreation(LocalDateTime.now());
+            seance2.setDateCreation(Instant.now());
             seance2 = seanceRepository.save(seance2);
 
             // Mardi Mathématiques 08:00 - 10:00
@@ -670,7 +670,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             seance3.setMatiere("Mathématiques");
             seance3.setAffectation(affMaths3);
             seance3.setAnneeScolaire(annee);
-            seance3.setDateCreation(LocalDateTime.now());
+            seance3.setDateCreation(Instant.now());
             seance3 = seanceRepository.save(seance3);
 
             // 11. Notes d'évaluations
@@ -736,7 +736,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             a1.setMinutesRetard(0);
             a1.setMotif("Maladie");
             a1.setJustifie(true);
-            a1.setDateJustification(LocalDateTime.now().minusDays(1));
+            a1.setDateJustification(Instant.now().minusSeconds(86_400));
             appelRepository.save(a1);
 
             Appel a2 = new Appel();
@@ -746,7 +746,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             a2.setMinutesRetard(15);
             a2.setMotif("Problème de transport");
             a2.setJustifie(true);
-            a2.setDateJustification(LocalDateTime.now().minusDays(1));
+            a2.setDateJustification(Instant.now().minusSeconds(86_400));
             appelRepository.save(a2);
 
             // Une absence non justifiée pour Aicha

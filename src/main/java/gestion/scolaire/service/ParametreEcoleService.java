@@ -38,6 +38,7 @@ public class ParametreEcoleService {
         existant.setQuotaClasse(dto.getQuotaClasse());
         existant.setQuotaComposition(dto.getQuotaComposition());
         existant.setCoefficientConduite(dto.getCoefficientConduite());
+        existant.setNoteMaximum(dto.getNoteMaximum() == 10 ? 10 : 20);
 
         return parametreEcoleRepository.save(existant);
     }

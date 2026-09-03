@@ -1,6 +1,6 @@
 package gestion.scolaire.model;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.persistence.*;
 
@@ -41,5 +41,5 @@ public class Appel {
 
     private boolean justifie = false;
 
-    private LocalDateTime dateJustification;
+    private Instant dateJustification;
 }

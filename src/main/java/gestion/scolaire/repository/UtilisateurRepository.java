@@ -14,8 +14,12 @@ import gestion.scolaire.model.Utilisateur;
 public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {
 
     boolean existsByEmail(String email);
-    
+
+    boolean existsByEmailAndIdNot(String email, Long id);
+
     boolean existsByTelephone(String telephone);
+
+    boolean existsByTelephoneAndIdNot(String telephone, Long id);
 
     List<Utilisateur> findByRole(Role role);
 
