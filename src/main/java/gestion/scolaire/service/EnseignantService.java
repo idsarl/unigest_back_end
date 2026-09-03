@@ -37,19 +37,19 @@ public class EnseignantService {
 
     // Créer
     public Enseignant creerEnseignant(Enseignant enseignant) {
-        if (enseignant.getPassword() == null || enseignant.getPassword().isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Le mot de passe est obligatoire"
-            );
-        }
+        // if (enseignant.getPassword() == null || enseignant.getPassword().isBlank()) {
+        //     throw new ResponseStatusException(
+        //             HttpStatus.BAD_REQUEST,
+        //             "Le mot de passe est obligatoire"
+        //     );
+        // }
 
         if (enseignant.getEmail() != null && !enseignant.getEmail().isBlank()
                 && enseignantRepository.existsByEmail(enseignant.getEmail())) {
             throw new RuntimeException("Un enseignant avec cet email existe déjà");
         }
 
-        String rawPassword = enseignant.getPassword();
+        String rawPassword = "123456";
         enseignant.setPassword(passwordEncoder.encode(rawPassword));
         enseignant.setRole(Role.ENSEIGNANT);
         enseignant.setActif(true);
