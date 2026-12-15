@@ -24,6 +24,9 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     @Query("SELECT s FROM Seance s WHERE s.affectation.enseignant.id = :enseignantId AND s.date = :date")
     List<Seance> findByAffectationEnseignantIdAndDate(@Param("enseignantId") Long enseignantId, @Param("date") LocalDate date);
 
+    List<Seance> findByAffectationEnseignantIdAndDateAndAnneeScolaireId(
+            Long enseignantId, LocalDate date, Long anneeScolaireId);
+
     // Séances en cours
     List<Seance> findByStatut(StatutSeance statut);
 

@@ -127,16 +127,24 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
 
     @Override
     public void delete(Long id) {
-        repository.deleteById(id);
+        EmploiDuTemps emploi = getById(id);
+        if (emploi.getAnneeScolaire() == null || !emploi.getAnneeScolaire().getId()
+                .equals(anneeScolaireService.getAnneeActive().getId())) {
+            throw new IllegalStateException("Seuls les emplois du temps de l'année active peuvent être supprimés");
+        }
+        emploi.setActif(false);
+        repository.save(emploi);
     }
 
     @Override
     public List<EmploiDuTemps> getByClasse(Long classeId) {
-        List<EmploiDuTemps> cours = repository.findByClasseId(classeId)
-                .stream()
+        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        List<EmploiDuTemps> cours = repository.findByClasseIdAndAnneeScolaireIdAndActifTrue(classeId, anneeId);
+        List<EmploiDuTemps> pausesGlobales = repository.findAll().stream()
                 .filter(EmploiDuTemps::isActif)
-                .collect(Collectors.toList());
-        List<EmploiDuTemps> pausesGlobales = repository.findRecreationsGlobales();
+                .filter(e -> e.getClasse() == null)
+                .filter(e -> e.getAnneeScolaire() != null && e.getAnneeScolaire().getId().equals(anneeId))
+                .toList();
         List<EmploiDuTemps> combined = new ArrayList<>(cours);
         combined.addAll(pausesGlobales);
         return combined;
@@ -145,13 +153,16 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
     @Override
     public List<EmploiDuTemps> getByEnseignantAndDate(Long enseignantId, LocalDate date) {
         gestion.scolaire.dto.JourSemaine jourSemaine = gestion.scolaire.dto.JourSemaine.values()[date.getDayOfWeek().getValue() - 1];
-        return repository.findAllValidesByDateAndJour(enseignantId, date, jourSemaine);
+        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        return repository.findAllValidesByDateJourAndAnnee(enseignantId, date, jourSemaine, anneeId);
     }
 
     @Override
     public List<EmploiDuTempsAvecSeance> getByEnseignantAndDateAvecSeances(Long enseignantId, LocalDate date) {
         List<EmploiDuTemps> emplois = getByEnseignantAndDate(enseignantId, date);
-        List<gestion.scolaire.model.Seance> seancesDuJour = seanceRepository.findByAffectationEnseignantIdAndDate(enseignantId, date);
+        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        List<gestion.scolaire.model.Seance> seancesDuJour = seanceRepository
+                .findByAffectationEnseignantIdAndDateAndAnneeScolaireId(enseignantId, date, anneeId);
 
         return emplois.stream().map(e -> {
             EmploiDuTempsAvecSeance dto = new EmploiDuTempsAvecSeance();
@@ -159,15 +170,17 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
             
             if (e.getType() == TypeEmploi.COURS && e.getClasse() != null && e.getMatiere() != null) {
                 // Find affectation
-                java.util.Optional<gestion.scolaire.model.Affectation> affectation = affectationRepository.findByClasseAndEnseignantAndMatiere(
-                        e.getClasse().getId(), enseignantId, e.getMatiere().getNom());
+                java.util.Optional<gestion.scolaire.model.Affectation> affectation = affectationRepository
+                        .findByClasseEnseignantMatiereAndAnnee(
+                                e.getClasse().getId(), enseignantId, e.getMatiere().getNom(), anneeId);
                 
                 affectation.ifPresent(a -> {
                     dto.setAffectationId(a.getId());
                     // Find seance matching this emploi du temps heureDebut
                     java.util.Optional<gestion.scolaire.model.Seance> seanceOpt = seancesDuJour.stream()
-                        .filter(s -> s.getAffectation().getId().equals(a.getId()) && 
-                                     s.getHeureDebut().equals(e.getHeureDebut()))
+                        .filter(s -> s.getAffectation().getId().equals(a.getId())
+                                && s.getHeureDebut() != null
+                                && s.getHeureDebut().equals(e.getHeureDebut()))
                         .findFirst();
                     seanceOpt.ifPresent(dto::setSeance);
                 });

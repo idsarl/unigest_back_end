@@ -87,7 +87,7 @@ public class ClasseService {
 
     // 3️⃣ Supprimer une classe
     public void supprimerClasse(Long id){
-        classeRepository.deleteById(id);
+        throw new IllegalStateException("La suppression définitive des classes est désactivée afin de préserver les archives scolaires");
     }
 
 
@@ -100,7 +100,12 @@ public class ClasseService {
 
     // 5️⃣ Lister toutes les classes
     public List<Classe> getAllClasses(){
-        return classeRepository.findAll();
+        Long anneeActiveId = anneeScolaireRepository.findByActiveTrue()
+                .orElseThrow(() -> new RuntimeException("Aucune année scolaire active")).getId();
+        List<Long> classeIds = inscriptionRepository.findByAnneeScolaireId(anneeActiveId).stream()
+                .filter(i -> "INSCRIT".equals(i.getStatut()))
+                .map(i -> i.getClasse().getId()).distinct().toList();
+        return classeRepository.findAllById(classeIds);
     }
 
 
@@ -110,7 +115,12 @@ public class ClasseService {
         Filiere filiere = filiereRepository.findById(filiereId)
                 .orElseThrow(() -> new RuntimeException("Filière introuvable"));
 
-        return classeRepository.findByFiliere(filiere);
+        Long anneeActiveId = anneeScolaireRepository.findByActiveTrue()
+                .orElseThrow(() -> new RuntimeException("Aucune année scolaire active")).getId();
+        List<Long> classeIds = inscriptionRepository.findByAnneeScolaireId(anneeActiveId).stream()
+                .filter(i -> "INSCRIT".equals(i.getStatut()) && i.getClasse().getFiliere().getId().equals(filiereId))
+                .map(i -> i.getClasse().getId()).distinct().toList();
+        return classeRepository.findAllById(classeIds);
     }
 
 

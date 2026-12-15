@@ -16,6 +16,7 @@ import gestion.scolaire.repository.AnneeScolaireRepository;
 import gestion.scolaire.repository.ClasseRepository;
 import gestion.scolaire.repository.EtudiantRepository;
 import gestion.scolaire.repository.InscriptionRepository;
+import gestion.scolaire.service.AnneeScolaireService;
 import gestion.scolaire.repository.ParentRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,6 +45,9 @@ public class EtudiantService {
 
     @Autowired
     private InscriptionRepository inscriptionRepository;
+
+    @Autowired
+    private AnneeScolaireService anneeScolaireService;
 
     public Etudiant creerEtudiant(Etudiant etudiant) {
         if (etudiant.getParent() == null || etudiant.getParent().getId() == null) {
@@ -115,7 +119,7 @@ public class EtudiantService {
 }
 
     public List<Etudiant> listerEtudiants(){
-        return etudiantRepository.findAll();
+        return etudiantRepository.findAllInscritsParAnnee(anneeScolaireService.getAnneeActive().getId());
     }
 
     public Etudiant getEtudiant(Long id){
@@ -147,7 +151,8 @@ public class EtudiantService {
     }
 
     public List<Etudiant> getEtudiantsParClasse(Long classeId){
-        return etudiantRepository.findByInscriptionClasseId(classeId);
+        return etudiantRepository.findByClasseAndAnneeActive(
+                classeId, anneeScolaireService.getAnneeActive().getId());
     }
 
      public Etudiant getEtudiantParMatricule(String matricule){
@@ -250,6 +255,6 @@ public class EtudiantService {
     }
 
     public void supprimerEtudiant(Long id){
-        etudiantRepository.deleteById(id);
+        throw new IllegalStateException("La suppression définitive est désactivée pour préserver l'historique scolaire");
     }
 }

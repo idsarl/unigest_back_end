@@ -231,6 +231,15 @@ public class NoteService {
                                                 typePeriode);
         }
 
+        public List<Note> getNotesEtudiantPeriode(
+                        Long etudiantId,
+                        Integer periode,
+                        TypePeriode typePeriode,
+                        Long anneeScolaireId) {
+                return noteRepository.findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
+                                etudiantId, anneeScolaireId, periode, typePeriode);
+        }
+
         /**
          * Notes par affectation
          */

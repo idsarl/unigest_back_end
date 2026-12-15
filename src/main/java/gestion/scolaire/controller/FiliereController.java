@@ -50,7 +50,7 @@ public class FiliereController {
     @DeleteMapping("/{id}")
     public ResponseEntity<String> supprimerFiliere(@PathVariable Long id){
         filiereService.supprimerFiliere(id);
-        return ResponseEntity.ok("Filière supprimée");
+        return ResponseEntity.ok("Filière désactivée; les archives scolaires sont conservées");
     }
 
     // 4️⃣ Récupérer une filière par ID

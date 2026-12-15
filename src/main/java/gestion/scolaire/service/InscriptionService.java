@@ -40,6 +40,11 @@ public class InscriptionService {
         Classe classe     = classeRepository.findById(classeId).orElseThrow();
         AnneeScolaire annee = anneeRepository.findById(anneeId).orElseThrow();
 
+        if (inscriptionRepository.existsByEtudiantIdAndAnneeScolaireIdAndStatut(
+                etudiantId, annee.getId(), "INSCRIT")) {
+            throw new RuntimeException("Cet étudiant est déjà inscrit pour cette année scolaire");
+        }
+
         if (inscriptionRepository.existsByEtudiantIdAndClasseIdAndAnneeScolaireId(etudiantId, classeId, annee.getId())) {
             throw new RuntimeException("Cet étudiant est déjà inscrit dans cette classe pour cette année scolaire");
         }
@@ -82,9 +87,19 @@ public class InscriptionService {
     }
 
     public void supprimerInscription(Long id) {
+        retirerEtudiant(id, "Départ de l'établissement");
+    }
+
+    public Inscription retirerEtudiant(Long id, String motif) {
+        if (motif == null || motif.isBlank()) {
+            throw new IllegalArgumentException("Le motif du départ est obligatoire");
+        }
         Inscription inscription = inscriptionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Inscription introuvable"));
-        inscriptionRepository.delete(inscription);
+        inscription.setStatut("ABANDONNE");
+        inscription.setMotifDepart(motif.trim());
+        inscription.setDateDepart(LocalDate.now());
+        return inscriptionRepository.save(inscription);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -98,7 +113,11 @@ public class InscriptionService {
 
     /** Toutes les inscriptions d'un étudiant (historique complet). */
     public List<Inscription> getAllEtudiant(Long etudiantId) {
-        return inscriptionRepository.findByEtudiantId(etudiantId);
+        return inscriptionRepository.findByEtudiantId(etudiantId).stream()
+                .sorted(java.util.Comparator.comparing(
+                        (Inscription inscription) -> inscription.getAnneeScolaire().getDateDebut(),
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
     }
 
     /** Inscription unique par ID. */
@@ -117,7 +136,8 @@ public class InscriptionService {
     public List<Etudiant> getEtudiantsParClasse(Long classeId) {
         return inscriptionRepository
                 .findByClasseIdAndAnneeScolaireId(classeId, anneeActiveId())
-                .stream().map(Inscription::getEtudiant).toList();
+                .stream().filter(i -> "INSCRIT".equals(i.getStatut()))
+                .map(Inscription::getEtudiant).toList();
     }
 
     /** Étudiants d'une classe pour une année spécifique (pour rapports historiques). */

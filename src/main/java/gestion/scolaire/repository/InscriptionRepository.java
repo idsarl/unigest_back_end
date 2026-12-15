@@ -24,6 +24,11 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Long> 
 
     List<Inscription> findByEtudiantId(Long etudiantId);
 
+    boolean existsByEtudiantIdAndAnneeScolaireIdAndStatut(Long etudiantId, Long anneeId, String statut);
+
+    java.util.Optional<Inscription> findFirstByEtudiantIdAndAnneeScolaireIdAndStatut(
+            Long etudiantId, Long anneeScolaireId, String statut);
+
     List<Inscription> findByAnneeScolaireId(Long anneeId);
 
     List<Inscription> findByClasseIdAndAnneeScolaireId(Long classeId, Long anneeId);
