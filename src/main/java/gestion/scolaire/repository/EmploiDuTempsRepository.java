@@ -43,7 +43,25 @@ List<EmploiDuTemps> findAllValidesByDateAndJour(
         @Param("date") LocalDate date,
         @Param("jour") gestion.scolaire.dto.JourSemaine jour);
 
+   @Query("""
+    SELECT e FROM EmploiDuTemps e
+    JOIN e.jours j
+    WHERE e.enseignant.id = :enseignantId
+    AND e.actif = true
+    AND e.anneeScolaire.id = :anneeId
+    AND (e.dateDebut IS NULL OR e.dateDebut <= :date)
+    AND (e.dateFin IS NULL OR e.dateFin >= :date)
+    AND j = :jour
+""")
+List<EmploiDuTemps> findAllValidesByDateJourAndAnnee(
+        @Param("enseignantId") Long enseignantId,
+        @Param("date") LocalDate date,
+        @Param("jour") gestion.scolaire.dto.JourSemaine jour,
+        @Param("anneeId") Long anneeId);
+
     List<EmploiDuTemps> findByActifTrueAndAnneeScolaireId(Long anneeId);
 
     List<EmploiDuTemps> findByClasseIdAndAnneeScolaireId(Long classeId, Long anneeId);
+
+    List<EmploiDuTemps> findByClasseIdAndAnneeScolaireIdAndActifTrue(Long classeId, Long anneeId);
 }

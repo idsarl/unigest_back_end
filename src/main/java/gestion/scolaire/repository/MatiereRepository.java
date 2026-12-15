@@ -12,4 +12,5 @@ public interface MatiereRepository extends JpaRepository<Matiere, Long> {
     boolean existsByNomIgnoreCase(String nom);
 
     boolean existsByNomIgnoreCaseAndIdNot(String nom, Long id);
+
 }

@@ -41,10 +41,7 @@ public class MatiereController {
     // 3️⃣ Supprimer une matière
     @DeleteMapping("/{id}")
     public ResponseEntity<String> supprimerMatiere(@PathVariable Long id){
-
-        matiereService.supprimerMatiere(id);
-
-        return ResponseEntity.ok("Matière supprimée");
+        return ResponseEntity.status(405).body("La suppression définitive des matières est désactivée afin de préserver les archives scolaires.");
     }
 
     // 4️⃣ Récupérer une matière

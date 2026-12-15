@@ -97,6 +97,13 @@ public class InscriptionController {
                 return ResponseEntity.ok("Inscription supprimée");
         }
 
+        @PatchMapping("/{id}/retirer")
+        public ResponseEntity<Inscription> retirerEtudiant(
+                        @PathVariable Long id,
+                        @RequestParam String motif) {
+                return ResponseEntity.ok(inscriptionService.retirerEtudiant(id, motif));
+        }
+
         // 5️⃣ Étudiants d'une classe
         @GetMapping("/classe/{classeId}")
         public ResponseEntity<List<Etudiant>> getEtudiantsParClasse(

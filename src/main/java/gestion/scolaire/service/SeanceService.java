@@ -55,7 +55,11 @@ public class SeanceService {
                 .orElseThrow(() -> new RuntimeException("Affectation introuvable"));
 
         // Chercher une séance planifiée pour aujourd'hui avec cette affectation et cette matière
-        List<Seance> seances = seanceRepository.findByAffectationIdAndDate(affectationId, LocalDate.now());
+        AnneeScolaire anneeActive = annnAnneeScolaireService.getAnneeActive();
+        List<Seance> seances = seanceRepository.findByAffectationIdAndDate(affectationId, LocalDate.now()).stream()
+                .filter(s -> s.getAnneeScolaire() != null
+                        && s.getAnneeScolaire().getId().equals(anneeActive.getId()))
+                .toList();
         Seance seance = null;
         for (Seance s : seances) {
             if (s.getMatiere().equals(matiere) && s.getStatut() == StatutSeance.PLANIFIEE) {
@@ -65,7 +69,6 @@ public class SeanceService {
         }
 
         if (seance == null) {
-            AnneeScolaire anneeActive = annnAnneeScolaireService.getAnneeActive();
             seance = new Seance();
             seance.setAffectation(affectation);
             seance.setAnneeScolaire(anneeActive);
@@ -76,6 +79,9 @@ public class SeanceService {
         }
 
         seance.setStatut(StatutSeance.EN_COURS);
+        if (seance.getHeureDebut() == null) {
+            seance.setHeureDebut(LocalTime.now());
+        }
         seance.setDateModification(Instant.now());
 
         return convertToDTO(seanceRepository.save(seance));
@@ -124,7 +130,9 @@ public class SeanceService {
 
     // Récupérer séances par enseignant et date
     public List<SeanceDTO> getSeancesParEnseignantEtDate(Long enseignantId, LocalDate date) {
-        List<Seance> seances = seanceRepository.findByAffectationEnseignantIdAndDate(enseignantId, date);
+        Long anneeId = annnAnneeScolaireService.getAnneeActive().getId();
+        List<Seance> seances = seanceRepository
+                .findByAffectationEnseignantIdAndDateAndAnneeScolaireId(enseignantId, date, anneeId);
         // Ne plus mettre à jour le statut automatiquement : c'est manuel
         // updateSeanceStatuses(seances);
         return seances.stream()
@@ -491,7 +499,7 @@ public class SeanceService {
         LocalDate aujourd_hui = (dateStr != null && !dateStr.isBlank()) ? LocalDate.parse(dateStr) : LocalDate.now();
         LocalTime maintenant = (timeStr != null && !timeStr.isBlank()) ? LocalTime.parse(timeStr) : LocalTime.now();
 
-        return emploiDuTempsService.getByEnseignantAndDate(enseignantId, aujourd_hui).stream()
+        Map<String, Object> resultat = emploiDuTempsService.getByEnseignantAndDate(enseignantId, aujourd_hui).stream()
                 .filter(s -> s.getHeureDebut() != null &&
                         (s.getHeureDebut().isAfter(maintenant) || s.getHeureDebut().equals(maintenant)))
                 .min(Comparator.comparing(EmploiDuTemps::getHeureDebut))
@@ -508,5 +516,17 @@ public class SeanceService {
                     return map;
                 })
                 .orElse(Map.of("message", "Aucune séance restante aujourd'hui pour cet enseignant"));
+        if (resultat.get("seanceId") != null) {
+            List<Seance> seances = seanceRepository.findByDate(aujourd_hui);
+            seances.stream()
+                    .filter(s -> s.getStatut() == StatutSeance.EN_COURS
+                            && s.getAffectation() != null
+                            && s.getAffectation().getEnseignant().getId().equals(enseignantId)
+                            && s.getHeureDebut() != null
+                            && s.getHeureDebut().toString().equals(resultat.get("heureDebut")))
+                    .findFirst()
+                    .ifPresent(s -> resultat.put("statut", "EN_COURS"));
+        }
+        return resultat;
     }
 }

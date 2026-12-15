@@ -24,6 +24,7 @@ public class BulletinService {
     private final ClasseMatiereRepository classeMatiereRepository;
     private final EtudiantRepository etudiantRepository;
     private final InscriptionRepository inscriptionRepository;
+    private final NoteRepository noteRepository;
     private final AnneeScolaireService anneeScolaireService;
     private final ParametreEcoleService parametreEcoleService;
 
@@ -177,7 +178,7 @@ public class BulletinService {
 
         ResultatCalcul resultat = calculerMoyennesEtLignes(
                 bulletin.getEtudiant().getId(), bulletin.getClasse().getId(),
-                anneeActive.getId(), periode, typePeriode);
+                bulletin.getAnneeScolaire().getId(), periode, typePeriode);
 
         double moyenneFinale = calculerMoyenneAvecConduite(resultat, noteConduite);
 
@@ -204,9 +205,8 @@ public class BulletinService {
     }
 
     private Classe getClasseActive(Etudiant etudiant, AnneeScolaire anneeActive) {
-        return etudiant.getInscription().stream()
-                .filter(i -> i.getAnneeScolaire().getId().equals(anneeActive.getId()))
-                .findFirst()
+        return inscriptionRepository.findFirstByEtudiantIdAndAnneeScolaireIdAndStatut(
+                        etudiant.getId(), anneeActive.getId(), "INSCRIT")
                 .map(Inscription::getClasse)
                 .orElseThrow(() -> new RuntimeException("Aucune inscription active pour cet étudiant"));
     }
@@ -219,11 +219,14 @@ public class BulletinService {
             Long etudiantId, Long classeId, Long anneeId,
             Integer periode, TypePeriode typePeriode) {
 
-        List<Note> notes = noteService.getNotesEtudiantPeriode(etudiantId, periode, typePeriode);
+        List<Note> notes = noteRepository.findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
+                etudiantId, anneeId, periode, typePeriode);
         Map<Long, List<Note>> parMatiere = notes.stream()
                 .collect(Collectors.groupingBy(n -> n.getMatiere().getId()));
 
-        List<ClasseMatiere> classeMatieres = classeMatiereRepository.findByClasseId(classeId);
+        List<ClasseMatiere> classeMatieres = classeMatiereRepository.findByClasseId(classeId).stream()
+                .filter(cm -> notes.stream().anyMatch(note -> note.getMatiere().getId().equals(cm.getMatiere().getId())))
+                .toList();
         ParametreEcole parametre = parametreEcoleService.getParametres();
         double quotaClasse = parametre.getQuotaClasse() / 100.0;
         double quotaCompo  = parametre.getQuotaComposition() / 100.0;
@@ -301,7 +304,12 @@ public class BulletinService {
 
     @Transactional(readOnly = true)
     public List<Bulletin> getBulletinsEtudiant(Long etudiantId) {
-        return bulletinRepository.findByEtudiantId(etudiantId);
+        return bulletinRepository.findByEtudiantId(etudiantId).stream()
+                .sorted(Comparator.comparing(
+                        (Bulletin bulletin) -> bulletin.getAnneeScolaire().getDateDebut(),
+                        Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Bulletin::getPeriode, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
     }
 
     @Transactional(readOnly = true)

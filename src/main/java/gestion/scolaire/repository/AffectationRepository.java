@@ -26,6 +26,13 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
     @org.springframework.data.jpa.repository.Query("SELECT a FROM Affectation a JOIN a.matieres m WHERE a.classe.id = :classeId AND a.enseignant.id = :enseignantId AND m.nom = :matiereNom")
     Optional<Affectation> findByClasseAndEnseignantAndMatiere(@Param("classeId") Long classeId, @Param("enseignantId") Long enseignantId, @Param("matiereNom") String matiereNom);
 
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM Affectation a JOIN a.matieres m WHERE a.classe.id = :classeId AND a.enseignant.id = :enseignantId AND m.nom = :matiereNom AND a.anneeScolaire.id = :anneeId")
+    Optional<Affectation> findByClasseEnseignantMatiereAndAnnee(
+            @Param("classeId") Long classeId,
+            @Param("enseignantId") Long enseignantId,
+            @Param("matiereNom") String matiereNom,
+            @Param("anneeId") Long anneeId);
+
     List<Affectation> findByAnneeScolaireId(Long anneeId);
 
     List<Affectation> findByEnseignantIdAndAnneeScolaireId(Long enseignantId, Long anneeId);
