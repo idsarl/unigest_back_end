@@ -37,8 +37,7 @@ public class EtudiantController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<String> supprimerEtudiant(@PathVariable Long id) {
-        etudiantService.supprimerEtudiant(id);
-        return ResponseEntity.ok("Étudiant supprimé");
+        return ResponseEntity.status(405).body("Utilisez le retrait d'inscription avec un motif pour conserver l'historique de l'élève");
     }
 
     @GetMapping("/{id}")

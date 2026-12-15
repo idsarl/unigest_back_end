@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +21,7 @@ public class SeanceScheduler {
     private final AffectationRepository affectationRepository;
     private final AnneeScolaireService anneeScolaireService;
 
-    @Scheduled(cron = "0 1 0 * * ?") // S'exécute à 00:01 chaque jour
+    @Scheduled(cron = "0 1 0 * * ?", zone = "${app.time-zone:Africa/Bamako}") // S'exécute à 00:01 heure locale
     public void genererSeancesDuJour() {
         System.out.println("Début de la génération automatique des séances du jour...");
         LocalDate aujourdHui = LocalDate.now();
@@ -74,8 +74,8 @@ public class SeanceScheduler {
                 seance.setHeureDebut(emploi.getHeureDebut());
                 seance.setHeureFin(emploi.getHeureFin()); // Facultatif, selon le besoin
                 seance.setStatut(StatutSeance.PLANIFIEE);
-                seance.setDateCreation(LocalDateTime.now());
-                seance.setDateModification(LocalDateTime.now());
+                seance.setDateCreation(Instant.now());
+                seance.setDateModification(Instant.now());
 
                 seanceRepository.save(seance);
                 System.out.println("Séance générée : " + affectation.getId() + " - " + emploi.getMatiere().getNom());
@@ -99,7 +99,7 @@ public class SeanceScheduler {
             System.out.println(seancesPassees.size() + " séances planifiées sont dépassées et seront marquées comme NON_EFFECTUEE.");
             for (Seance seance : seancesPassees) {
                 seance.setStatut(StatutSeance.NON_EFFECTUEE);
-                seance.setDateModification(LocalDateTime.now());
+                seance.setDateModification(Instant.now());
                 seanceRepository.save(seance);
                 System.out.println("Séance " + seance.getId() + " marquée comme NON_EFFECTUEE.");
             }

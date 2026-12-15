@@ -95,7 +95,7 @@ public class EnseignantService {
         }
         if (data.getEmail() != null && !data.getEmail().isBlank()
                 && enseignantRepository.existsByEmailAndIdNot(data.getEmail(), id)) {
-            throw new RuntimeException("Un enseignant avec cet email existe déjà");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Un enseignant avec cet email existe déjà");
         }
         enseignant.setNom(data.getNom());
         enseignant.setPrenom(data.getPrenom());

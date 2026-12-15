@@ -12,6 +12,7 @@ import gestion.scolaire.model.Matiere;
 import gestion.scolaire.model.Niveau;
 import gestion.scolaire.repository.FiliereRepository;
 import gestion.scolaire.repository.InscriptionRepository;
+import gestion.scolaire.service.AnneeScolaireService;
 import gestion.scolaire.repository.MatiereRepository;
 import gestion.scolaire.repository.NiveauRepository;
 
@@ -27,6 +28,9 @@ public class FiliereService {
     private MatiereRepository matiereRepository;
     @Autowired
     private InscriptionRepository inscriptionRepository;
+
+    @Autowired
+    private AnneeScolaireService anneeScolaireService;
 
     // Ajouter une filière
     // Ajouter une filière liée à un niveau
@@ -80,7 +84,9 @@ public class FiliereService {
 
     // Supprimer une filière
     public void supprimerFiliere(Long id) {
-        filiereRepository.deleteById(id);
+        Filiere filiere = getFiliereById(id);
+        filiere.setActif(false);
+        filiereRepository.save(filiere);
     }
 
 
@@ -93,12 +99,16 @@ public class FiliereService {
 
     // Récupérer toutes les filières
     public List<Filiere> getAllFilieres() {
-        return filiereRepository.findAll();
+        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        List<Long> filiereIds = inscriptionRepository.findByAnneeScolaireId(anneeId).stream()
+                .filter(i -> "INSCRIT".equals(i.getStatut()))
+                .map(i -> i.getClasse().getFiliere().getId()).distinct().toList();
+        return filiereRepository.findAllById(filiereIds);
     }
 
     // Récupérer toutes les filières actives
     public List<Filiere> getFilieresActives() {
-        return filiereRepository.findByActifTrue();
+        return getAllFilieres().stream().filter(Filiere::isActif).toList();
     }
 
     // Rechercher filières par nom

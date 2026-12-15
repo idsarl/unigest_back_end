@@ -14,6 +14,7 @@ public class MatiereService {
     @Autowired
     private MatiereRepository matiereRepository;
 
+
     // Ajouter une matière
     public Matiere ajouterMatiere(Matiere matiere) {
         if (matiere.getNom() != null && matiereRepository.existsByNomIgnoreCase(matiere.getNom())) {

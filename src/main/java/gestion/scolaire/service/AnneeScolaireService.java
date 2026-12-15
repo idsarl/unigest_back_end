@@ -31,16 +31,17 @@ public class AnneeScolaireService {
         }
 
         // 🔴 Désactiver toutes les années existantes
-        anneeScolaireRepository.desactiverToutes();
+        if (annee.isActive()) {
+            desactiverToutesLesAnnees();
+        }
 
-        // 🟢 Activer la nouvelle
-        annee.setActive(true);
        annee.setDateAjout(LocalDate.now());
 
         return anneeScolaireRepository.save(annee);
     }
 
     // Modifier une année scolaire
+    @Transactional
     public AnneeScolaire modifierAnnee(Long id, AnneeScolaire data) {
 
         AnneeScolaire annee = anneeScolaireRepository.findById(id)
@@ -56,11 +57,11 @@ public class AnneeScolaireService {
                     .ifPresent(existing -> { throw new RuntimeException("Une année scolaire avec ce libellé existe déjà"); });
         }
 
-        annee.setLibelle(data.getLibelle());
-        annee.setDateDebut(data.getDateDebut());
-        annee.setDateFin(data.getDateFin());
+        if (data.getLibelle() != null) annee.setLibelle(data.getLibelle());
+        if (data.getDateDebut() != null) annee.setDateDebut(data.getDateDebut());
+        if (data.getDateFin() != null) annee.setDateFin(data.getDateFin());
 
-        if (data.isActive()) {
+        if (data.isActive() && !annee.isActive()) {
             desactiverToutesLesAnnees();
             annee.setActive(true);
         }
@@ -93,24 +94,27 @@ public class AnneeScolaireService {
     }
 
     // Activer une année scolaire
+    @Transactional
     public AnneeScolaire activerAnnee(Long id) {
-
-        desactiverToutesLesAnnees();
-
         AnneeScolaire annee = anneeScolaireRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Année scolaire introuvable"));
 
+        desactiverToutesLesAnnees();
         annee.setActive(true);
 
         return anneeScolaireRepository.save(annee);
     }
 
     // Desactiver une année scolaire
+    @Transactional
     public AnneeScolaire desactiverAnnee(Long id) {
 
         AnneeScolaire annee = anneeScolaireRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Année scolaire introuvable"));
 
+        if (annee.isActive()) {
+            throw new RuntimeException("Activez d'abord une autre année scolaire");
+        }
         annee.setActive(false);
 
         return anneeScolaireRepository.save(annee);
