@@ -298,7 +298,7 @@ public class AppelService {
     }
 
     private Long anneeActiveId() {
-        return anneeScolaireService.getAnneeActive().getId();
+        return anneeScolaireService.getAnneeCourante().getId();
     }
 
 }

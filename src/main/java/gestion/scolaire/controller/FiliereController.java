@@ -94,7 +94,7 @@ public List<Filiere> getFilieresParNiveau(@PathVariable Long niveauId) {
           @PathVariable Long id,
           @RequestParam double fraisInscription,
           @RequestParam double fraisScolarite) {
-      Long anneeId = anneeScolaireService.getAnneeActive().getId();
+      Long anneeId = anneeScolaireService.getAnneeCourante().getId();
       int count = filiereService.appliquerFraisAuxInscriptionsEnCours(id, fraisInscription, fraisScolarite, anneeId);
       Map<String, Object> response = new HashMap<>();
       response.put("message", count + " inscription(s) mise(s) à jour");

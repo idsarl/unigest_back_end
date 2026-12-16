@@ -99,7 +99,7 @@ public class FiliereService {
 
     // Récupérer toutes les filières
     public List<Filiere> getAllFilieres() {
-        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        Long anneeId = anneeScolaireService.getAnneeCourante().getId();
         List<Long> filiereIds = inscriptionRepository.findByAnneeScolaireId(anneeId).stream()
                 .filter(i -> "INSCRIT".equals(i.getStatut()))
                 .map(i -> i.getClasse().getFiliere().getId()).distinct().toList();

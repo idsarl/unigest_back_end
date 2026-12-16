@@ -102,6 +102,7 @@ public class EnseignantService {
         enseignant.setEmail(data.getEmail());
         enseignant.setTelephone(data.getTelephone());
         enseignant.setSpecialite(data.getSpecialite());
+        enseignant.setGenre(data.getGenre());
 
         return enseignantRepository.save(enseignant);
     }
@@ -124,7 +125,7 @@ public class EnseignantService {
 
     // Profil complet : classes affectées + séances de l'année active
     public EnseignantProfilDTO getProfilEnseignant(Long enseignantId) {
-        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        Long anneeId = anneeScolaireService.getAnneeCourante().getId();
 
         List<Affectation> affectations = affectationRepository
                 .findByEnseignantIdAndAnneeScolaireId(enseignantId, anneeId);

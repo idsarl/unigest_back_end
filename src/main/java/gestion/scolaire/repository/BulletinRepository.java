@@ -18,6 +18,8 @@ public interface BulletinRepository extends JpaRepository<Bulletin, Long> {
 
     List<Bulletin> findByClasseId(Long classeId);
 
+    List<Bulletin> findByAnneeScolaireId(Long anneeScolaireId);
+
     List<Bulletin> findByEtudiantIdAndAnneeScolaireId(
             Long etudiantId,
             Long anneeScolaireId

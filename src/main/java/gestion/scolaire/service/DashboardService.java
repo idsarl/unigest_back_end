@@ -44,17 +44,24 @@ public class DashboardService {
 
         // inscriptions année courante
         long inscriptionsCourantes =
-                inscriptionRepository.countByAnneeScolaireActiveTrue();
+                inscriptionRepository.countByAnneeScolaireId(anneeScolaireService.getAnneeCouranteId());
 
         dto.setInscriptionsAnneeCourante(inscriptionsCourantes);
 
         // évolution annuelle
-        List<AnneeScolaire> annees = anneeRepository.findAll();
+        // Nombre d'élèves inscrits (statut INSCRIT, élèves distincts) par année, dans l'ordre chronologique
+        List<AnneeScolaire> annees = anneeRepository.findAll().stream()
+                .sorted(java.util.Comparator.comparing(AnneeScolaire::getDateDebut,
+                                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+                        .thenComparing(AnneeScolaire::getId))
+                .toList();
 
         List<EvolutionInscriptionDTO> evolution = annees.stream()
                 .map(a -> new EvolutionInscriptionDTO(
                         a.getLibelle(),
-                        inscriptionRepository.countByAnneeScolaireId(a.getId())
+                        inscriptionRepository.findByAnneeScolaireId(a.getId()).stream()
+                                .filter(i -> "INSCRIT".equals(i.getStatut()))
+                                .map(i -> i.getEtudiant().getId()).distinct().count()
                 ))
                 .toList();
 
@@ -64,7 +71,7 @@ public class DashboardService {
     }
 
     public EnseignantDashboardDTO getEnseignantDashboard(Long enseignantId) {
-        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        Long anneeId = anneeScolaireService.getAnneeCourante().getId();
         EnseignantDashboardDTO dto = new EnseignantDashboardDTO();
         dto.setTotalAffectations(affectationRepository.countByEnseignantIdAndAnneeScolaireId(enseignantId, anneeId));
         dto.setSeancesEffectuees(seanceRepository.countByEnseignantAndAnneeAndStatut(enseignantId, anneeId, StatutSeance.TERMINEE));

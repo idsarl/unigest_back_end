@@ -130,7 +130,7 @@ public class SeanceService {
 
     // Récupérer séances par enseignant et date
     public List<SeanceDTO> getSeancesParEnseignantEtDate(Long enseignantId, LocalDate date) {
-        Long anneeId = annnAnneeScolaireService.getAnneeActive().getId();
+        Long anneeId = annnAnneeScolaireService.getAnneeCourante().getId();
         List<Seance> seances = seanceRepository
                 .findByAffectationEnseignantIdAndDateAndAnneeScolaireId(enseignantId, date, anneeId);
         // Ne plus mettre à jour le statut automatiquement : c'est manuel
@@ -225,7 +225,7 @@ public class SeanceService {
     }
 
     private Long anneeActiveId() {
-        return annnAnneeScolaireService.getAnneeActive().getId();
+        return annnAnneeScolaireService.getAnneeCourante().getId();
     }
 
     // Récupérer les séances du jour d'un enseignant spécifique
@@ -423,7 +423,7 @@ public class SeanceService {
         }
 
         // 2. Récupérer les notes de l'année scolaire active pour cet enseignant, cette matière et cette classe
-        Long anneeActiveId = annnAnneeScolaireService.getAnneeActive().getId();
+        Long anneeActiveId = annnAnneeScolaireService.getAnneeCourante().getId();
         List<Note> notes = noteRepository.findByEnseignantMatiereClasse(
                 enseignantId, matiere, classe.getId(), anneeActiveId);
         System.out.println("notes trouvées: " + notes.size());

@@ -33,7 +33,7 @@ public class DepenseService {
             depense.setCategorieDepense(categorie);
         }
 
-        depense.setAnneeScolaire(anneeScolaireService.getAnneeActive());
+        depense.setAnneeScolaire(anneeScolaireService.getAnneeCourante());
         depense.setDateCreation(LocalDate.now());
         return depenseRepository.save(depense);
     }
@@ -98,6 +98,6 @@ public class DepenseService {
     // ─────────────────────────────────────────────────────────────────────────
 
     private Long anneeActiveId() {
-        return anneeScolaireService.getAnneeActive().getId();
+        return anneeScolaireService.getAnneeCourante().getId();
     }
 }

@@ -6,6 +6,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import gestion.scolaire.model.AnneeScolaire;
 import gestion.scolaire.repository.AnneeScolaireRepository;
@@ -91,6 +93,41 @@ public class AnneeScolaireService {
     public AnneeScolaire getAnneeActive() {
         return anneeScolaireRepository.findByActiveTrue()
                 .orElseThrow(() -> new RuntimeException("Aucune année scolaire active"));
+    }
+
+    /** En-tête HTTP envoyé par le front pour indiquer l'année scolaire sélectionnée. */
+    public static final String HEADER_ANNEE = "X-Annee-Id";
+
+    /**
+     * Année scolaire « de travail » de la requête courante :
+     * celle choisie dans le sélecteur du front (en-tête X-Annee-Id),
+     * sinon l'année active (tâches planifiées, appels sans en-tête).
+     */
+    public AnneeScolaire getAnneeCourante() {
+        Long id = getAnneeIdDepuisRequete();
+        if (id != null) {
+            return anneeScolaireRepository.findById(id).orElseGet(this::getAnneeActive);
+        }
+        return getAnneeActive();
+    }
+
+    public Long getAnneeCouranteId() {
+        return getAnneeCourante().getId();
+    }
+
+    private Long getAnneeIdDepuisRequete() {
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs)) {
+            return null;
+        }
+        String valeur = attrs.getRequest().getHeader(HEADER_ANNEE);
+        if (valeur == null || valeur.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(valeur.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     // Activer une année scolaire

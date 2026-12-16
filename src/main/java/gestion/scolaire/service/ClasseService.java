@@ -100,12 +100,9 @@ public class ClasseService {
 
     // 5️⃣ Lister toutes les classes
     public List<Classe> getAllClasses(){
-        Long anneeActiveId = anneeScolaireRepository.findByActiveTrue()
-                .orElseThrow(() -> new RuntimeException("Aucune année scolaire active")).getId();
-        List<Long> classeIds = inscriptionRepository.findByAnneeScolaireId(anneeActiveId).stream()
-                .filter(i -> "INSCRIT".equals(i.getStatut()))
-                .map(i -> i.getClasse().getId()).distinct().toList();
-        return classeRepository.findAllById(classeIds);
+        // Les classes font partie de la structure commune à toutes les années scolaires :
+        // on les renvoie toutes, même si aucune inscription n'existe encore pour l'année sélectionnée.
+        return classeRepository.findAll();
     }
 
 
@@ -115,12 +112,9 @@ public class ClasseService {
         Filiere filiere = filiereRepository.findById(filiereId)
                 .orElseThrow(() -> new RuntimeException("Filière introuvable"));
 
-        Long anneeActiveId = anneeScolaireRepository.findByActiveTrue()
-                .orElseThrow(() -> new RuntimeException("Aucune année scolaire active")).getId();
-        List<Long> classeIds = inscriptionRepository.findByAnneeScolaireId(anneeActiveId).stream()
-                .filter(i -> "INSCRIT".equals(i.getStatut()) && i.getClasse().getFiliere().getId().equals(filiereId))
-                .map(i -> i.getClasse().getId()).distinct().toList();
-        return classeRepository.findAllById(classeIds);
+        return classeRepository.findAll().stream()
+                .filter(c -> c.getFiliere() != null && c.getFiliere().getId().equals(filiere.getId()))
+                .toList();
     }
 
 

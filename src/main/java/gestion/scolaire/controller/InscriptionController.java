@@ -49,6 +49,21 @@ public class InscriptionController {
                 return ResponseEntity.ok(inscriptionService.getAllEtudiant(id));
         }
 
+        /** Réinscription par lot : { "etudiantIds": [..], "classeId": 1, "anneeId": 2 (optionnel) } */
+        @PostMapping("/batch")
+        public ResponseEntity<java.util.Map<String, Object>> inscrireBatch(
+                        @RequestBody java.util.Map<String, Object> body) {
+                @SuppressWarnings("unchecked")
+                List<Number> ids = (List<Number>) body.get("etudiantIds");
+                Long classeId = body.get("classeId") == null ? null : ((Number) body.get("classeId")).longValue();
+                Long anneeId = body.get("anneeId") == null ? null : ((Number) body.get("anneeId")).longValue();
+                if (classeId == null) {
+                        throw new IllegalArgumentException("La classe est obligatoire");
+                }
+                List<Long> etudiantIds = ids == null ? List.of() : ids.stream().map(Number::longValue).toList();
+                return ResponseEntity.ok(inscriptionService.inscrireEtudiantsBatch(etudiantIds, classeId, anneeId));
+        }
+
         @GetMapping("/{classeId}/etudiants")
         public ResponseEntity<List<Etudiant>> getEtudiantsActifsParClasse(
                         @PathVariable Long classeId) {

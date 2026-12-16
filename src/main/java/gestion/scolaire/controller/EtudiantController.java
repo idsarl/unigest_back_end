@@ -46,8 +46,21 @@ public class EtudiantController {
         return ResponseEntity.ok(etudiantService.getEtudiant(id));
     }
 
+    /**
+     * Liste des étudiants.
+     * - sans filtre      : étudiants inscrits dans l'année sélectionnée (comportement historique)
+     * - filtre=tous      : registre complet (un étudiant n'est enregistré qu'une seule fois)
+     * - filtre=non-inscrits : étudiants sans inscription active dans l'année sélectionnée (à réinscrire)
+     */
     @GetMapping
-    public ResponseEntity<List<Etudiant>> listerEtudiants() {
+    public ResponseEntity<List<Etudiant>> listerEtudiants(
+            @RequestParam(required = false) String filtre) {
+        if ("tous".equalsIgnoreCase(filtre)) {
+            return ResponseEntity.ok(etudiantService.listerTousLesEtudiants());
+        }
+        if ("non-inscrits".equalsIgnoreCase(filtre)) {
+            return ResponseEntity.ok(etudiantService.listerEtudiantsNonInscrits());
+        }
         return ResponseEntity.ok(etudiantService.listerEtudiants());
     }
 

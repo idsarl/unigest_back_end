@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import gestion.scolaire.dto.PaiementResumeDTO;
 import gestion.scolaire.dto.SituationPaiementDTO;
+import gestion.scolaire.model.AnneeScolaire;
 import gestion.scolaire.model.Inscription;
 import gestion.scolaire.model.ModePaiement;
 import gestion.scolaire.model.Paiement;
@@ -160,7 +161,7 @@ public class PaiementService {
         if (includeArrieres) {
             double arrieres = calculerArrieres(
                     inscription.getEtudiant().getId(),
-                    inscription.getAnneeScolaire().getId());
+                    inscription.getAnneeScolaire());
 
             // L'excédent de paiement de l'année en cours vient en déduction des arriérés
             double excedent = Math.max(0, totalPaye - totalNet);
@@ -186,18 +187,39 @@ public class PaiementService {
         return dto;
     }
 
-    /** Somme des impayés de toutes les années précédentes pour un étudiant. */
-    public double calculerArrieres(Long etudiantId, Long anneeId) {
+    /**
+     * Somme des impayés des années ANTÉRIEURES à l'année donnée pour un étudiant.
+     * Les inscriptions des années suivantes (ex. réinscription déjà faite pour la rentrée)
+     * ne sont pas comptées.
+     */
+    public double calculerArrieres(Long etudiantId, AnneeScolaire annee) {
         List<Inscription> anciennes = inscriptionRepository
-                .findByEtudiantIdAndAnneeScolaireIdNot(etudiantId, anneeId);
+                .findByEtudiantIdAndAnneeScolaireIdNot(etudiantId, annee.getId());
         double total = 0;
         for (Inscription insc : anciennes) {
+            if (!estAnterieure(insc.getAnneeScolaire(), annee)) {
+                continue;
+            }
             PaiementResumeDTO r = calculerResumeInterne(insc, false);
             if (r.getResteAPayer() > 0) {
                 total += r.getResteAPayer();
             }
         }
         return total;
+    }
+
+    /**
+     * Vrai si l'année {@code a} précède l'année {@code reference}.
+     * Comparaison sur la date de début ; à défaut (date manquante), sur l'ordre de création (id).
+     */
+    private boolean estAnterieure(AnneeScolaire a, AnneeScolaire reference) {
+        if (a == null || reference == null) {
+            return false;
+        }
+        if (a.getDateDebut() != null && reference.getDateDebut() != null) {
+            return a.getDateDebut().isBefore(reference.getDateDebut());
+        }
+        return a.getId() != null && reference.getId() != null && a.getId() < reference.getId();
     }
 
     /** Situation financière de tous les étudiants d'une classe pour une année donnée. */
@@ -239,6 +261,6 @@ public class PaiementService {
     }
 
     private Long anneeActiveId() {
-        return anneeScolaireService.getAnneeActive().getId();
+        return anneeScolaireService.getAnneeCourante().getId();
     }
 }

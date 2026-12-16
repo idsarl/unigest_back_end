@@ -123,7 +123,7 @@ public class ParentService {
     }
 
     public ParentProfilDTO getProfilParent(Long parentId) {
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         List<Etudiant> enfants = etudiantRepository.findByParentId(parentId);
 
         List<ParentProfilDTO.EnfantDTO> enfantDTOs = enfants.stream().map(etudiant -> {

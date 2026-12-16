@@ -55,7 +55,7 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
 
     @Override
     public EmploiDuTemps save(EmploiDuTemps dto) {
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         EmploiDuTemps em = new EmploiDuTemps();
         em.setActif(dto.isActif());
         em.setAnneeScolaire(anneeActive);
@@ -112,7 +112,7 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
 
     @Override
     public List<EmploiDuTemps> getAll() {
-        return repository.findByActifTrueAndAnneeScolaireId(anneeScolaireService.getAnneeActive().getId());
+        return repository.findByActifTrueAndAnneeScolaireId(anneeScolaireService.getAnneeCourante().getId());
     }
 
     @Override
@@ -129,7 +129,7 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
     public void delete(Long id) {
         EmploiDuTemps emploi = getById(id);
         if (emploi.getAnneeScolaire() == null || !emploi.getAnneeScolaire().getId()
-                .equals(anneeScolaireService.getAnneeActive().getId())) {
+                .equals(anneeScolaireService.getAnneeCourante().getId())) {
             throw new IllegalStateException("Seuls les emplois du temps de l'année active peuvent être supprimés");
         }
         emploi.setActif(false);
@@ -138,7 +138,7 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
 
     @Override
     public List<EmploiDuTemps> getByClasse(Long classeId) {
-        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        Long anneeId = anneeScolaireService.getAnneeCourante().getId();
         List<EmploiDuTemps> cours = repository.findByClasseIdAndAnneeScolaireIdAndActifTrue(classeId, anneeId);
         List<EmploiDuTemps> pausesGlobales = repository.findAll().stream()
                 .filter(EmploiDuTemps::isActif)
@@ -153,14 +153,14 @@ public class EmploiDuTempsServiceImpl implements EmploiDuTempsService {
     @Override
     public List<EmploiDuTemps> getByEnseignantAndDate(Long enseignantId, LocalDate date) {
         gestion.scolaire.dto.JourSemaine jourSemaine = gestion.scolaire.dto.JourSemaine.values()[date.getDayOfWeek().getValue() - 1];
-        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        Long anneeId = anneeScolaireService.getAnneeCourante().getId();
         return repository.findAllValidesByDateJourAndAnnee(enseignantId, date, jourSemaine, anneeId);
     }
 
     @Override
     public List<EmploiDuTempsAvecSeance> getByEnseignantAndDateAvecSeances(Long enseignantId, LocalDate date) {
         List<EmploiDuTemps> emplois = getByEnseignantAndDate(enseignantId, date);
-        Long anneeId = anneeScolaireService.getAnneeActive().getId();
+        Long anneeId = anneeScolaireService.getAnneeCourante().getId();
         List<gestion.scolaire.model.Seance> seancesDuJour = seanceRepository
                 .findByAffectationEnseignantIdAndDateAndAnneeScolaireId(enseignantId, date, anneeId);
 

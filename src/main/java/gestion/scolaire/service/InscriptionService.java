@@ -63,6 +63,31 @@ public class InscriptionService {
         return inscriptionRepository.save(inscription);
     }
 
+    /**
+     * Réinscription par lot : inscrit plusieurs étudiants déjà enregistrés dans une classe
+     * pour une année scolaire (par défaut l'année sélectionnée).
+     * Les étudiants déjà inscrits cette année sont ignorés et signalés.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public java.util.Map<String, Object> inscrireEtudiantsBatch(List<Long> etudiantIds, Long classeId, Long anneeId) {
+        if (etudiantIds == null || etudiantIds.isEmpty()) {
+            throw new IllegalArgumentException("Aucun étudiant sélectionné");
+        }
+        Long annee = anneeId != null ? anneeId : anneeScolaireService.getAnneeCouranteId();
+        List<Inscription> creees = new java.util.ArrayList<>();
+        List<String> ignores = new java.util.ArrayList<>();
+        for (Long etudiantId : etudiantIds) {
+            try {
+                creees.add(inscrireEtudiant(etudiantId, 0, null, classeId, annee));
+            } catch (RuntimeException ex) {
+                String nom = etudiantRepository.findById(etudiantId)
+                        .map(e -> e.getPrenom() + " " + e.getNom()).orElse("#" + etudiantId);
+                ignores.add(nom + " : " + ex.getMessage());
+            }
+        }
+        return java.util.Map.of("inscrits", creees.size(), "ignores", ignores);
+    }
+
     public Inscription modifierInscription(
             Long id, Long classeId, Long anneeId,
             String motifReduction, double montantReduction) {
@@ -128,8 +153,7 @@ public class InscriptionService {
 
     /** Étudiants actifs d'une classe (année active, statut INSCRIT). */
     public List<Etudiant> getEtudiantsActifsParClasse(Long classeId) {
-        return inscriptionRepository.findEtudiantsActifsByClasse(classeId)
-                .stream().map(Inscription::getEtudiant).toList();
+        return getEtudiantsParClasse(classeId);
     }
 
     /** Étudiants d'une classe pour l'année active. */
@@ -153,6 +177,6 @@ public class InscriptionService {
     // ─────────────────────────────────────────────────────────────────────────
 
     private Long anneeActiveId() {
-        return anneeScolaireService.getAnneeActive().getId();
+        return anneeScolaireService.getAnneeCourante().getId();
     }
 }

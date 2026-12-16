@@ -47,7 +47,7 @@ public class BulletinService {
         Etudiant etudiant = etudiantRepository.findById(etudiantId)
                 .orElseThrow(() -> new RuntimeException("Étudiant introuvable"));
 
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         Classe classe = getClasseActive(etudiant, anneeActive);
 
         bulletinRepository
@@ -71,7 +71,7 @@ public class BulletinService {
      */
     @EventListener
     public void onNoteChanged(NoteChangedEvent event) {
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         bulletinRepository
                 .findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
                         event.etudiantId(), anneeActive.getId(), event.periode(), event.typePeriode())
@@ -83,7 +83,7 @@ public class BulletinService {
                                       TypePeriode typePeriode, Double noteConduite) {
 
         Bulletin bulletin = getBulletinEtudiantPeriode(etudiantId, periode, typePeriode);
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
 
         Bulletin saved = mettreAJourBulletin(bulletin, anneeActive, periode, typePeriode, noteConduite);
         bulletinRepository.flush();
@@ -99,7 +99,7 @@ public class BulletinService {
             Long classeId, Integer periode, TypePeriode typePeriode,
             List<NoteConduiteDto> conduites) {
 
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         List<Inscription> inscriptions = inscriptionRepository.findEtudiantsActifsByClasse(classeId);
 
         if (inscriptions.isEmpty())
@@ -137,7 +137,7 @@ public class BulletinService {
 
     /** Recalcule les rangs d'une classe (endpoint externe de correction). */
     public void recalculerRangsClasse(Long classeId, Integer periode, TypePeriode typePeriode) {
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         recalculerRangs(classeId, anneeActive.getId(), periode, typePeriode);
     }
 
@@ -314,7 +314,7 @@ public class BulletinService {
 
     @Transactional(readOnly = true)
     public Bulletin getBulletinEtudiantPeriode(Long etudiantId, Integer periode, TypePeriode typePeriode) {
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         return bulletinRepository
                 .findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
                         etudiantId, anneeActive.getId(), periode, typePeriode)
@@ -323,13 +323,13 @@ public class BulletinService {
 
     @Transactional(readOnly = true)
     public List<Bulletin> getBulletinsClasse(Long classeId) {
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         return bulletinRepository.findByClasseIdAndAnneeScolaireId(classeId, anneeActive.getId());
     }
 
     @Transactional(readOnly = true)
     public List<Bulletin> getBulletinsClassePeriode(Long classeId, Integer periode, TypePeriode typePeriode) {
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
         return bulletinRepository.findByClasseIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
                 classeId, anneeActive.getId(), periode, typePeriode);
     }

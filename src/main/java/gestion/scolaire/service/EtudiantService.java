@@ -119,7 +119,17 @@ public class EtudiantService {
 }
 
     public List<Etudiant> listerEtudiants(){
-        return etudiantRepository.findAllInscritsParAnnee(anneeScolaireService.getAnneeActive().getId());
+        return etudiantRepository.findAllInscritsParAnnee(anneeScolaireService.getAnneeCourante().getId());
+    }
+
+    /** Registre complet des étudiants, toutes années confondues. */
+    public List<Etudiant> listerTousLesEtudiants(){
+        return etudiantRepository.findAll();
+    }
+
+    /** Étudiants n'ayant pas d'inscription active (statut INSCRIT) dans l'année sélectionnée. */
+    public List<Etudiant> listerEtudiantsNonInscrits(){
+        return etudiantRepository.findNonInscritsParAnnee(anneeScolaireService.getAnneeCouranteId());
     }
 
     public Etudiant getEtudiant(Long id){
@@ -145,6 +155,7 @@ public class EtudiantService {
         e.setEmail(data.getEmail());
         e.setTelephone(data.getTelephone());
         e.setDateNaissance(data.getDateNaissance());
+        e.setGenre(data.getGenre());
         e.setParent(data.getParent());
 
         return etudiantRepository.save(e);
@@ -152,7 +163,7 @@ public class EtudiantService {
 
     public List<Etudiant> getEtudiantsParClasse(Long classeId){
         return etudiantRepository.findByClasseAndAnneeActive(
-                classeId, anneeScolaireService.getAnneeActive().getId());
+                classeId, anneeScolaireService.getAnneeCourante().getId());
     }
 
      public Etudiant getEtudiantParMatricule(String matricule){

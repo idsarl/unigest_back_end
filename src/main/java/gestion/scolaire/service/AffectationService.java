@@ -32,7 +32,7 @@ public class AffectationService {
         var classe = classeRepository.findById(classeId)
                 .orElseThrow(() -> new RuntimeException("Classe introuvable"));
 
-        AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+        AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
 
         if (affectationRepository.existsByEnseignantIdAndClasseIdAndAnneeScolaireId(
                 enseignantId, classeId, anneeActive.getId())) {
@@ -109,6 +109,6 @@ public class AffectationService {
     // ─────────────────────────────────────────────────────────────────────────
 
     private Long anneeActiveId() {
-        return anneeScolaireService.getAnneeActive().getId();
+        return anneeScolaireService.getAnneeCourante().getId();
     }
 }

@@ -23,6 +23,10 @@ public abstract class Utilisateur {
     private String prenom;
     private String email;
     private String telephone;
+
+    /** Genre (facultatif) : utilisé par les statistiques du tableau de bord. */
+    @Enumerated(EnumType.STRING)
+    private Genre genre;
     
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;

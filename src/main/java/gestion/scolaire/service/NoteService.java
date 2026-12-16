@@ -69,7 +69,7 @@ public class NoteService {
                 Matiere matiere = matiereRepository.findById(matiereId)
                                 .orElseThrow(() -> new RuntimeException("Matière introuvable"));
 
-                AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+                AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
 
                 boolean existe = noteRepository
                                 .existsByEtudiantIdAndAffectationIdAndAnneeScolaireIdAndMatiereIdAndPeriodeAndTypeAndTypePeriode(
@@ -190,7 +190,7 @@ public class NoteService {
          * Notes d’un étudiant
          */
         public List<Note> getNotesEtudiant(Long etudiantId) {
-                AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+                AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
 
                 return noteRepository.findByEtudiantIdAndAnneeScolaireId(
                                 etudiantId,
@@ -221,7 +221,7 @@ public class NoteService {
                         Integer periode,
                         TypePeriode typePeriode) {
 
-                AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+                AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
 
                 return noteRepository
                                 .findByEtudiantIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(
@@ -244,7 +244,7 @@ public class NoteService {
          * Notes par affectation
          */
         public List<Note> getNotesParAffectation(Long affectationId) {
-                AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+                AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
 
                 return noteRepository.findByAffectationIdAndAnneeScolaireId(
                                 affectationId,
@@ -272,7 +272,7 @@ public class NoteService {
                         Integer periode,
                         TypePeriode typePeriode) {
 
-                AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+                AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
 
                 return noteRepository.findByAnneeScolaireIdAndPeriodeAndTypePeriode(
                                 anneeActive.getId(),
@@ -301,7 +301,7 @@ public class NoteService {
                         Integer periode,
                         TypePeriode typePeriode) {
 
-                AnneeScolaire anneeActive = anneeScolaireService.getAnneeActive();
+                AnneeScolaire anneeActive = anneeScolaireService.getAnneeCourante();
 
                 return noteRepository
                                 .findByAffectationIdAndAnneeScolaireIdAndPeriodeAndTypePeriode(

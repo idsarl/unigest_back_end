@@ -71,6 +71,7 @@ public class SecurityConfig {
 
                         // ADMIN only: gestion des comptes admin
                         .requestMatchers("/api/admins/**").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/dashboard/statistiques").hasAnyAuthority("ADMIN", "COMPTABLE")
 
                         // ADMIN only: paramètres école et seuils d'appréciation
                         .requestMatchers("/api/parametres/**").hasAuthority("ADMIN")
@@ -131,6 +132,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/parents/*").hasAnyAuthority("ADMIN", "PARENT")
                         .requestMatchers("/api/parents/**").hasAuthority("ADMIN")
 
+                        // Lecture des années ouverte à tous les connectés (sélecteur d'année du front)
+                        .requestMatchers(HttpMethod.GET, "/api/annee-scolaire", "/api/annee-scolaire/active")
+                                .hasAnyAuthority("ADMIN", "ENSEIGNANT", "COMPTABLE", "ETUDIANT", "PARENT")
                         .requestMatchers("/api/annee-scolaire/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/filieres/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/niveaux/**").hasAuthority("ADMIN")
@@ -153,7 +157,7 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(Arrays.asList("*"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(
-                Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin")
+                Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "X-Annee-Id")
         );
         configuration.setAllowCredentials(true);
         configuration.setExposedHeaders(Arrays.asList("Authorization"));
